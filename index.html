@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="hu" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Műszakbeosztás</title>
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #cbd5e1;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --de-color: #d97706;
+      --du-color: #2563eb;
+      --ej-color: #7c3aed;
+      --ut-color: #059669;
+      --off-color: #dc2626;
+      --swap-bg: #dbeafe;
+      --swap-text: #1e40af;
+      --extra-bg: #dcfce7;
+      --extra-text: #166534;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --de-color: #fbbf24;
+      --du-color: #60a5fa;
+      --ej-color: #a78bfa;
+      --ut-color: #34d399;
+      --off-color: #f87171;
+      --swap-bg: rgba(59, 130, 246, 0.25);
+      --swap-text: #93c5fd;
+      --extra-bg: rgba(34, 197, 94, 0.25);
+      --extra-text: #86efac;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 76px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .app-title { font-weight: 700; font-size: 1.05rem; }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .sync-stamp {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      user-select: none;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .theme-btn {
+      background: var(--surface-2);
+      border: none;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    main { max-width: 720px; margin: 0 auto; padding: 12px; }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      gap: 6px;
+    }
+    .nav-btn {
+      background: var(--surface-2);
+      border: none;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .date-center {
+      text-align: center;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .date-main { font-weight: 700; font-size: 1rem; display: flex; align-items: center; gap: 6px; }
+    .date-sub { font-size: 0.78rem; color: var(--text-muted); }
+
+    .holiday-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+    }
+    .holiday-banner {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .shift-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 8px;
+    }
+    .person-row {
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .person-row:last-child { border-bottom: none; }
+    .person-name { font-weight: 600; font-size: 0.95rem; }
+    .person-rank { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .badge-swap { background: var(--swap-bg); color: var(--swap-text); }
+    .badge-extra { background: var(--extra-bg); color: var(--extra-text); }
+    .badge-off { background: rgba(239, 68, 68, 0.2); color: var(--off-color); }
+
+    .person-select-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    select, input[type="text"], input[type="password"], input[type="date"] {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+    .person-select-bar select { flex: 1; font-weight: 600; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+    .stat-val { font-size: 1.1rem; font-weight: 700; }
+    .stat-lbl { font-size: 0.72rem; color: var(--text-muted); }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+    }
+    .cal-head {
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding-bottom: 4px;
+    }
+    .cal-cell {
+      aspect-ratio: 1 / 1.12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      cursor: pointer;
+      background: var(--bg);
+    }
+    .cal-cell.empty { border: none; background: transparent; cursor: default; }
+    .cal-cell.today { outline: 2px solid var(--accent); }
+    .cal-cell.selected { background: var(--accent-soft); }
+    .cal-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; font-weight: 700; }
+    .cal-code { font-size: 0.82rem; font-weight: 800; text-align: center; }
+    .cal-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin: 0 auto;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      height: 62px;
+      z-index: 20;
+    }
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .tab-btn.active { color: var(--accent); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 50;
+      display: none;
+      overflow-y: auto;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: block; }
+    .modal-box {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .admin-section {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 12px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .staff-edit-row {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1.2fr;
+      gap: 6px;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .cycle-edit-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+    }
+    .tooltip-toast {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--accent);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      z-index: 60;
+      display: none;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+      white-space: nowrap;
+    }
+
+    .week-row {
+      display: grid;
+      grid-template-columns: minmax(98px, 1.3fr) repeat(7, 1fr);
+      gap: 4px;
+      padding: 6px 10px;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .week-row:last-child { border-bottom: none; }
+    .week-head {
+      background: var(--bg);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .week-person {
+      cursor: pointer;
+      padding-right: 4px;
+      overflow: hidden;
+    }
+    .week-person-name {
+      font-size: 0.84rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .week-person-rank {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .week-cell {
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 5px 2px;
+      border-radius: 6px;
+      background: var(--bg);
+      cursor: pointer;
+      position: relative;
+    }
+    .week-cell.swap-ring { box-shadow: inset 0 0 0 1.5px #3b82f6; }
+    .week-cell.extra-ring { box-shadow: inset 0 0 0 1.5px #22c55e; }
+
+    .sheet-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .sheet-block-title {
+      padding: 9px 12px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .sheet-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+      gap: 8px;
+    }
+    .sheet-row:last-child { border-bottom: none; }
+    .sheet-row.bold { font-weight: 700; background: rgba(56, 189, 248, 0.06); }
+    .sheet-vals { display: flex; gap: 10px; align-items: center; white-space: nowrap; }
+    .sheet-val-m { color: var(--text-muted); font-size: 0.82rem; min-width: 48px; text-align: right; }
+    .sheet-val-y { font-weight: 700; min-width: 48px; text-align: right; }
+    .month-pills {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+    .m-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .m-pill.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v21</span></div>
+    <div class="header-right">
+      <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Nincs adat</span>
+      <button id="themeToggle" class="theme-btn" title="Téma váltása">🌙</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="viewDaily">
+      <div class="nav-bar">
+        <button class="nav-btn" id="prevDayBtn">◀</button>
+        <div class="date-center">
+          <div class="date-main" id="dailyDateLabel">2027. 01. 01.</div>
+          <div class="date-sub" id="dailyDayName">Péntek</div>
+        </div>
+        <button class="nav-btn" id="todayBtn">Ma</button>
+        <button class="nav-btn" id="nextDayBtn">▶</button>
+      </div>
+
+      <div id="dailyHolidayBanner" class="holiday-banner" style="display:none;"></div>
+      <div id="dailyContent"></div>
+    </section>
+
+    <section id="viewWeekly" style="display:none;">
+      <div class="nav-bar">
+        <button class="nav-btn" id="prevWeekBtn">◀</button>
+        <div class="date-center">
+          <div class="date-main" id="weekNumberLabel">2027 · 1. hét</div>
+          <div class="date-sub" id="weekRangeLabel">01. 04. – 01. 10.</div>
+        </div>
+        <button class="nav-btn" id="thisWeekBtn">Ma</button>
+        <button class="nav-btn" id="nextWeekBtn">▶</button>
+      </div>
+      <div id="weeklyContent"></div>
+    </section>
+
+    <section id="viewCalendar" style="display:none;">
+      <div class="person-select-bar">
+        <select id="calPersonSelect"></select>
+        <button id="pinPersonBtn" class="nav-btn" title="Saját név rögzítése">☆</button>
+      </div>
+      <div id="calPersonMeta" style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;"></div>
+
+      <div class="nav-bar">
+        <button class="nav-btn" id="prevMonthBtn">◀</button>
+        <div class="date-center">
+          <div class="date-main" id="calMonthLabel">2027. január</div>
+        </div>
+        <button class="nav-btn" id="nextMonthBtn">▶</button>
+      </div>
+
+      <div class="stats-grid" id="calStats"></div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div id="calDayDetail" class="card" style="margin-top:12px; padding:12px; display:none;"></div>
+    </section>
+
+    <section id="viewStats" style="display:none;">
+      <div class="person-select-bar">
+        <select id="statsPersonSelect"></select>
+        <button id="statsPinBtn" class="nav-btn" title="Saját név rögzítése">☆</button>
+      </div>
+      <div id="statsPersonMeta" style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;"></div>
+      <div class="month-pills" id="statsMonthPills"></div>
+      <div id="statsContent"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="tab-btn active" data-tab="daily">👥 Napi</button>
+    <button class="tab-btn" data-tab="weekly">🗓️ Heti</button>
+    <button class="tab-btn" data-tab="calendar">📅 Havi</button>
+    <button class="tab-btn" data-tab="stats">📊 Egyenleg</button>
+  </nav>
+
+  <div id="tooltipToast" class="tooltip-toast"></div>
+
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">Adminisztráció</h3>
+        <button class="btn-secondary" id="closeAdminBtn">Bezárás ✕</button>
+      </div>
+
+      <div class="admin-section">
+        <strong>1. Céges Excel beolvasása (helyben a böngészőben)</strong>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin:4px 0 8px;">
+          Beolvassa az <em>Elméleti munkabeosztás</em>, a <em>Tényleges munkaidő</em> és a 23 egyéni egyenleg munkalapot.
+        </p>
+        <input type="file" id="excelInput" accept=".xlsx,.xls" />
+        <div id="excelStatus" style="font-size:0.82rem; margin-top:6px; color:var(--accent);"></div>
+      </div>
+
+      <div class="admin-section">
+        <strong>2. Év eleji ciklusindítás (Január 1. állapota az 1–5. műszakra)</strong>
+        <p style="font-size:0.78rem; color:var(--text-muted); margin:4px 0 8px;">
+          A folyamatos 3 műszakos munkarend (1–5. műszak) cikluskezdése. Módosításakor az automatikus műszakcsoport-besorolás is ehhez igazodik.
+        </p>
+        <div id="cycleConfigList"></div>
+      </div>
+
+      <div class="admin-section">
+        <strong>3. Kollégák műszakcsoportja és rangja (1–5. műszak)</strong>
+        <p style="font-size:0.78rem; color:var(--text-muted); margin:4px 0 8px;">
+          Ha egy régi vagy kilépett név szerepel a táblázatban, állítsd <strong>Inaktív</strong>-ra, és eltűnik a nézetekből.
+        </p>
+        <div id="staffConfigList" style="max-height:260px; overflow-y:auto; margin-top:8px;"></div>
+      </div>
+
+      <div class="admin-section">
+        <strong>4. Mentés és megosztás a kollégákkal</strong>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+          <button class="btn-secondary" id="exportJsonBtn">JSON mentése fájlba</button>
+          <label class="btn-secondary" style="cursor:pointer;">
+            JSON betöltése
+            <input type="file" id="importJsonInput" accept=".json" style="display:none;" />
+          </label>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px; align-items:center;">
+          <input type="password" id="adminPinInput" placeholder="Admin PIN" style="width:120px;" />
+          <button class="btn-primary" id="uploadCloudBtn">Feltöltés a közös tárhelyre</button>
+        </div>
+        <div id="cloudStatus" style="font-size:0.82rem; margin-top:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const RANKS = [
+      'Műszakvezető',
+      'Első elektrikus',
+      'Másod elektrikus',
+      'Ügyeletes villanyszerelő',
+      'Egyéb'
+    ];
+
+    const GROUPS = [
+      '1. műszak',
+      '2. műszak',
+      '3. műszak',
+      '4. műszak',
+      '5. műszak',
+      'Inaktív'
+    ];
+
+    const TECH_NAME = 'Kemény Gábor';
+
+    const CYCLE_STEPS = [
+      { label: '1. délelőtt', shift: 'DE' },
+      { label: '2. délelőtt', shift: 'DE' },
+      { label: '1. délután', shift: 'DU' },
+      { label: '2. délután', shift: 'DU' },
+      { label: '1. éjszaka', shift: 'EJ' },
+      { label: '2. éjszaka', shift: 'EJ' },
+      { label: '1. pihenő', shift: 'PIH' },
+      { label: '2. pihenő', shift: 'PIH' },
+      { label: '3. pihenő', shift: 'PIH' },
+      { label: '4. pihenő', shift: 'PIH' }
+    ];
+
+    const SHIFT_META = {
+      UT: { title: 'Üzemtechnikus (H–P, 06:00 – 14:00)', code: 'Üt', color: 'var(--ut-color)' },
+      DE: { title: 'Délelőtt (06:00 – 14:00)', code: 'De', color: 'var(--de-color)' },
+      DU: { title: 'Délután (14:00 – 22:00)', code: 'Du', color: 'var(--du-color)' },
+      EJ: { title: 'Éjszaka (22:00 – 06:00)', code: 'Éj', color: 'var(--ej-color)' }
+    };
+
+    const DAY_NAMES = ['Vasárnap', 'Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek', 'Szombat'];
+    const MONTH_NAMES = ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'];
+
+    const DEFAULT_CYCLE = {
+      '1. műszak': 0,
+      '2. műszak': 2,
+      '3. műszak': 4,
+      '4. műszak': 6,
+      '5. műszak': 8
+    };
+
+    let appData = {
+      updatedAt: null,
+      cycleStartJan1: { ...DEFAULT_CYCLE },
+      staff: {},
+      schedules: {},
+      personalStats: {}
+    };
+
+    const MIN_DATE = new Date(2027, 0, 1);
+    let selectedDate = new Date() < MIN_DATE ? new Date(2027, 0, 1) : new Date();
+    let calYear = selectedDate.getFullYear();
+    let calMonth = selectedDate.getMonth();
+    let selectedCalDay = null;
+    let weekMonday = getMonday(selectedDate);
+    let statsSelectedMonth = new Date().getMonth();
+
+    function getEasterSunday(year) {
+      const a = year % 19;
+      const b = Math.floor(year / 100);
+      const c = year % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31) - 1;
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(year, month, day);
+    }
+
+    function addDays(date, days) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function toISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    const holidayYearCache = {};
+    function getHungarianHoliday(date) {
+      const y = date.getFullYear();
+      const iso = toISO(date);
+      if (!holidayYearCache[y]) {
+        const easter = getEasterSunday(y);
+        holidayYearCache[y] = {
+          [y + "-01-01"]: { type: "national", icon: "🇭🇺", name: "Újév (Állami ünnep)" },
+          [y + "-03-15"]: { type: "national", icon: "🇭🇺", name: "1848-as forradalom ünnepe" },
+          [y + "-05-01"]: { type: "national", icon: "🇭🇺", name: "A munka ünnepe" },
+          [y + "-08-20"]: { type: "national", icon: "🇭🇺", name: "Az államalapítás ünnepe" },
+          [y + "-10-23"]: { type: "national", icon: "🇭🇺", name: "1956-os forradalom ünnepe" },
+          [y + "-11-01"]: { type: "religious", icon: "✝️", name: "Mindenszentek" },
+          [y + "-12-25"]: { type: "religious", icon: "✝️", name: "Karácsony (1. nap)" },
+          [y + "-12-26"]: { type: "religious", icon: "✝️", name: "Karácsony (2. nap)" },
+          [toISO(addDays(easter, -2))]: { type: "religious", icon: "✝️", name: "Nagypéntek" },
+          [toISO(easter)]: { type: "religious", icon: "✝️", name: "Húsvétvasárnap" },
+          [toISO(addDays(easter, 1))]: { type: "religious", icon: "✝️", name: "Húsvéthétfő" },
+          [toISO(addDays(easter, 49))]: { type: "religious", icon: "✝️", name: "Pünkösdvasárnap" },
+          [toISO(addDays(easter, 50))]: { type: "religious", icon: "✝️", name: "Pünkösdhétfő" }
+        };
+      }
+      return holidayYearCache[y][iso] || null;
+    }
+
+    function getExpectedGroupShift(group, date) {
+      if (!group || group === 'Inaktív') return 'PIH';
+      if (group === 'Üzemtechnikus') {
+        const dow = date.getDay();
+        const holiday = getHungarianHoliday(date);
+        if (dow === 0 || dow === 6 || holiday) return 'PIH';
+        return 'UT';
+      }
+      const startIdx = appData.cycleStartJan1[group];
+      if (startIdx === undefined) return 'PIH';
+      const jan1 = new Date(date.getFullYear(), 0, 1);
+      const diffDays = Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()) - jan1) / 86400000);
+      const idx = (((Number(startIdx) + diffDays) % 10) + 10) % 10;
+      return CYCLE_STEPS[idx].shift;
+    }
+
+    function getScheduledGroupForShift(shiftCode, date) {
+      for (const g of ['1. műszak', '2. műszak', '3. műszak', '4. műszak', '5. műszak']) {
+        if (getExpectedGroupShift(g, date) === shiftCode) return g;
+      }
+      return '';
+    }
+
+    function evaluateDayStatus(name, date) {
+      const iso = toISO(date);
+      const rec = (appData.schedules[iso] && appData.schedules[iso][name]) || { theo: '', act: '', offType: '' };
+      const isTech = (name === TECH_NAME);
+      const profile = isTech
+        ? { group: 'Üzemtechnikus', rank: 'Üzemtechnikus' }
+        : (appData.staff[name] || { group: '1. műszak', rank: 'Egyéb' });
+      const expected = getExpectedGroupShift(profile.group, date);
+
+      if (rec.act) {
+        if (isTech) {
+          return {
+            kind: 'normal',
+            shift: 'UT',
+            badge: '',
+            detail: 'Állandó reggeles üzemtechnikus (Hétfő–Péntek).'
+          };
+        }
+        if (rec.theo === rec.act) {
+          if (expected !== rec.act) {
+            return {
+              kind: 'swap',
+              shift: rec.act,
+              badge: `Csere (${profile.group})`,
+              detail: `Elméleti és tényleges: ${SHIFT_META[rec.act]?.title || rec.act}, de alaprend szerint ${profile.group} (${expected === 'PIH' ? 'Pihenő' : expected}).`
+            };
+          }
+          return {
+            kind: 'normal',
+            shift: rec.act,
+            badge: '',
+            detail: `Beosztás szerint: ${SHIFT_META[rec.act]?.title || rec.act}.`
+          };
+        } else {
+          return {
+            kind: 'extra',
+            shift: rec.act,
+            badge: `Ledolgozás (${profile.group})`,
+            detail: `Elméleti: ${rec.theo || 'Pihenő'} → Tényleges: ${SHIFT_META[rec.act]?.title || rec.act} (Plusz műszak).`
+          };
+        }
+      }
+
+      if (rec.theo && !rec.act) {
+        const label = rec.offType || 'Távollét / Szabadság';
+        return {
+          kind: 'off',
+          shift: 'OFF',
+          offLabel: label,
+          badge: label,
+          detail: `Elméleti: ${SHIFT_META[rec.theo]?.title || rec.theo} → Tényleges: ${label}.`
+        };
+      }
+
+      return {
+        kind: 'rest',
+        shift: 'PIH',
+        badge: '',
+        detail: 'Pihenőnap.'
+      };
+    }
+
+    function findColumnRanges(headerRow) {
+      let utCol = -1, deCol = -1, duCol = -1, ejCol = -1, szabCol = -1, betegCol = -1;
+      for (let c = 0; c < headerRow.length; c++) {
+        const h = String(headerRow[c] || '').trim().toLowerCase();
+        if (h.includes('üzemtechnikus')) utCol = c;
+        else if (h.includes('délelőtt')) deCol = c;
+        else if (h.includes('délután')) duCol = c;
+        else if (h.includes('éjszaka')) ejCol = c;
+        else if (h.includes('szabadság')) szabCol = c;
+        else if (h.includes('betegség')) betegCol = c;
+      }
+
+      if (utCol !== -1 && deCol !== -1 && duCol !== -1 && ejCol !== -1) {
+        const ranges = [
+          { start: utCol, end: deCol - 1, type: 'shift', code: 'UT' },
+          { start: deCol, end: duCol - 1, type: 'shift', code: 'DE' },
+          { start: duCol, end: ejCol - 1, type: 'shift', code: 'DU' },
+          { start: ejCol, end: (szabCol !== -1 ? szabCol - 1 : ejCol + 5), type: 'shift', code: 'EJ' }
+        ];
+        if (szabCol !== -1) {
+          ranges.push({ start: szabCol, end: (betegCol !== -1 ? betegCol - 1 : szabCol + 7), type: 'off', label: 'Szabadság' });
+        }
+        if (betegCol !== -1) {
+          ranges.push({ start: betegCol, end: Math.min(34, betegCol + 3), type: 'off', label: 'Táppénz' });
+        }
+        return ranges;
+      }
+
+      return [
+        { start: 3, end: 3, type: 'shift', code: 'UT' },
+        { start: 4, end: 12, type: 'shift', code: 'DE' },
+        { start: 13, end: 17, type: 'shift', code: 'DU' },
+        { start: 18, end: 22, type: 'shift', code: 'EJ' },
+        { start: 23, end: 30, type: 'off', label: 'Szabadság' },
+        { start: 31, end: 34, type: 'off', label: 'Táppénz' }
+      ];
+    }
+
+    function guessRankByOffset(offset) {
+      if (offset === 0) return 'Műszakvezető';
+      if (offset === 1) return 'Első elektrikus';
+      if (offset === 2) return 'Másod elektrikus';
+      return 'Ügyeletes villanyszerelő';
+    }
+
+    // --- AUTOMATIKUS 1–5. MŰSZAK BESOROLÁS AZ ELMÉLETI BEOSZTÁS ÉS A JAN 1. CIKLUS ALAPJÁN ---
+    function autoDetectShiftGroups() {
+      const dates = Object.keys(appData.schedules || {}).sort();
+      if (dates.length < 15) return;
+
+      const sampleDates = dates.slice(0, 30);
+      const dateObjs = sampleDates.map(iso => {
+        const [y, m, d] = iso.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      });
+
+      const groupNames = ['1. műszak', '2. műszak', '3. műszak', '4. műszak', '5. műszak'];
+
+      for (const [name, prof] of Object.entries(appData.staff)) {
+        if (name === TECH_NAME) {
+          prof.group = 'Üzemtechnikus';
+          continue;
+        }
+        if (prof.group === 'Inaktív') continue;
+
+        let activeShiftsCount = 0;
+        const personShifts = sampleDates.map(iso => {
+          const rec = appData.schedules[iso] && appData.schedules[iso][name];
+          const code = (rec && rec.theo) ? rec.theo : 'PIH';
+          if (code === 'DE' || code === 'DU' || code === 'EJ') activeShiftsCount++;
+          return code;
+        });
+
+        // Ha nincs elméleti műszakja (pl. régi/inaktív név), meghagyjuk vagy Inaktívra tehető
+        if (activeShiftsCount === 0) continue;
+
+        let bestGroup = prof.group || '1. műszak';
+        let bestScore = -1;
+
+        for (const g of groupNames) {
+          let score = 0;
+          for (let i = 0; i < dateObjs.length; i++) {
+            const expected = getExpectedGroupShift(g, dateObjs[i]);
+            if (personShifts[i] === expected) score++;
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            bestGroup = g;
+          }
+        }
+
+        if (bestScore >= 15) {
+          prof.group = bestGroup;
+        }
+      }
+    }
+
+    function parsePersonalSheets(wb) {
+      appData.personalStats = {};
+      const numVal = (v) => {
+        if (v === "" || v === null || v === undefined) return 0;
+        if (typeof v === "number") return v;
+        const n = Number(String(v).replace(",", ".").trim());
+        return isNaN(n) ? 0 : n;
+      };
+
+      const staffNames = Object.keys(appData.staff);
+
+      for (const sheetName of wb.SheetNames) {
+        const lower = sheetName.toLowerCase();
+        if (lower.includes("elméleti") || lower.includes("tényleges")) continue;
+
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, raw: true, defval: "" });
+        if (rows.length < 10) continue;
+
+        let personName = "";
+        for (let r = 0; r < Math.min(6, rows.length); r++) {
+          for (let c = 0; c < Math.min(20, rows[r].length); c++) {
+            const cellText = String(rows[r][c] || "").trim();
+            if (!cellText) continue;
+            const exact = staffNames.find(n => n.toLowerCase() === cellText.toLowerCase());
+            if (exact) { personName = exact; break; }
+          }
+          if (personName) break;
+        }
+        if (!personName) {
+          const cleanSheet = sheetName.trim().toLowerCase();
+          personName = staffNames.find(n => n.toLowerCase() === cleanSheet)
+            || staffNames.find(n => n.toLowerCase().startsWith(cleanSheet + " "))
+            || sheetName.trim();
+        }
+
+        let sumCol = 16;
+        for (let r = 2; r < Math.min(9, rows.length); r++) {
+          const row = rows[r];
+          for (let c = 0; c < row.length; c++) {
+            const txt = String(row[c] || "").trim().toLowerCase();
+            if (txt === "σ" || txt === "sum" || txt === "összesen") { sumCol = c; break; }
+          }
+        }
+        const janCol = sumCol - 12;
+        const readMonths = (row) => Array.from({ length: 12 }, (_, i) => numVal(row[janCol + i]));
+        const items = {};
+
+        for (let r = 0; r < rows.length; r++) {
+          const row = rows[r];
+          const label = String(row[1] || row[0] || row[2] || "").trim();
+          const low = label.toLowerCase();
+          if (!label || low === "jan." || low === "jan" || low === personName.toLowerCase()) continue;
+
+          let key = low;
+          if (low.startsWith("szabadnapon kivett szabadság")) key = r < 25 ? "szab_szabadnapon_1" : "szab_szabadnapon_2";
+          else if (low.startsWith("tartozik")) key = r < 34 ? "tartozik_keret" : "tartozik_vege";
+
+          let yVal = numVal(row[sumCol]);
+          if (!yVal && low.startsWith("szabadságos napjainak száma")) yVal = numVal(row[janCol - 1]) || numVal(row[3]);
+          if (!yVal && low.startsWith("éves munkaidő keret")) yVal = numVal(row[janCol]) || numVal(row[4]);
+
+          items[key] = {
+            label: label.replace(/:$/, ""),
+            months: readMonths(row),
+            year: yVal
+          };
+        }
+
+        if (Object.keys(items).length >= 3) {
+          appData.personalStats[personName] = items;
+        }
+      }
+    }
+
+    function parseCentralSheet(sheet, isActual, targetYear) {
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+      if (rows.length < 3) return 0;
+
+      let headerRowIdx = 1;
+      for (let r = 0; r < Math.min(8, rows.length); r++) {
+        const line = rows[r].map(v => String(v || '').toLowerCase()).join('|');
+        if (line.includes('délelőtt') && line.includes('délután')) {
+          headerRowIdx = r;
+          break;
+        }
+      }
+
+      const ranges = findColumnRanges(rows[headerRowIdx]);
+      const startRow = headerRowIdx + 1;
+      const maxDays = ((targetYear % 4 === 0 && targetYear % 100 !== 0) || targetYear % 400 === 0) ? 366 : 365;
+      let dayOffset = 0;
+
+      for (let r = startRow; r < rows.length && dayOffset < maxDays; r++) {
+        const row = rows[r];
+        const colB = String(row[1] || '').trim();
+        const colC = String(row[2] || '').trim().toLowerCase();
+        const isValidDayRow = colB !== '' || ['hétfő', 'kedd', 'szerda', 'csütörtök', 'péntek', 'szombat', 'vasárnap'].includes(colC);
+        if (!isValidDayRow) continue;
+
+        const currentDate = new Date(targetYear, 0, 1 + dayOffset);
+        const iso = toISO(currentDate);
+        dayOffset++;
+
+        if (!appData.schedules[iso]) appData.schedules[iso] = {};
+
+        for (const range of ranges) {
+          for (let c = range.start; c <= range.end; c++) {
+            const rawName = String(row[c] || '').trim();
+            if (rawName.length < 4 || !/\s+/.test(rawName)) continue;
+
+            if (range.code === 'UT' && rawName !== TECH_NAME) continue;
+
+            const isTech = (rawName === TECH_NAME);
+
+            if (!appData.staff[rawName]) {
+              appData.staff[rawName] = isTech
+                ? { group: 'Üzemtechnikus', rank: 'Üzemtechnikus' }
+                : { group: '1. műszak', rank: guessRankByOffset(c - range.start) };
+            }
+
+            if (!appData.schedules[iso][rawName]) {
+              appData.schedules[iso][rawName] = { theo: '', act: '', offType: '' };
+            }
+
+            if (!isActual) {
+              if (range.type === 'shift') {
+                appData.schedules[iso][rawName].theo = isTech ? 'UT' : range.code;
+              }
+            } else {
+              if (range.type === 'shift') {
+                appData.schedules[iso][rawName].act = isTech ? 'UT' : range.code;
+              } else if (range.type === 'off') {
+                appData.schedules[iso][rawName].offType = range.label;
+              }
+            }
+          }
+        }
+      }
+      return dayOffset;
+    }
+
+    document.getElementById('excelInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('excelStatus');
+      statusEl.textContent = 'Beolvasás folyamatban...';
+
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+
+        const theoName = wb.SheetNames.find((n) => n.toLowerCase().includes('elméleti'));
+        const actName = wb.SheetNames.find((n) => n.toLowerCase().includes('tényleges'));
+
+        if (!theoName || !actName) {
+          statusEl.textContent = `Hiba: Nem találhatók a lapok! (Talált lapok: ${wb.SheetNames.join(', ')})`;
+          return;
+        }
+
+        const targetYear = 2027;
+        const prevStaff = { ...appData.staff };
+
+        appData.schedules = {};
+        appData.staff = {};
+        const theoDays = parseCentralSheet(wb.Sheets[theoName], false, targetYear);
+        const actDays = parseCentralSheet(wb.Sheets[actName], true, targetYear);
+
+        // Megőrizzük a korábbi rangokat / Inaktív státuszokat, ha már léteztek
+        for (const [name, oldProf] of Object.entries(prevStaff)) {
+          if (appData.staff[name]) {
+            appData.staff[name].rank = oldProf.rank || appData.staff[name].rank;
+            if (oldProf.group === 'Inaktív') appData.staff[name].group = 'Inaktív';
+          }
+        }
+
+        parsePersonalSheets(wb);
+        autoDetectShiftGroups();
+
+        appData.updatedAt = new Date().toLocaleString('hu-HU', {
+          year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+        });
+
+        const loadedDates = Object.keys(appData.schedules).sort();
+        if (loadedDates.length > 0 && !appData.schedules[toISO(selectedDate)]) {
+          const [y, m, d] = loadedDates[0].split('-').map(Number);
+          selectedDate = new Date(y, m - 1, d);
+          calYear = y;
+          calMonth = m - 1;
+          weekMonday = getMonday(selectedDate);
+        }
+
+        saveLocal();
+        renderAdminLists();
+        renderAll();
+        statusEl.textContent = `Sikeres beolvasás (${targetYear})! (${Object.keys(appData.staff).length} kolléga, ${Object.keys(appData.personalStats || {}).length} egyéni lap, ${Math.max(theoDays, actDays)} nap)`;
+      } catch (err) {
+        statusEl.textContent = 'Hiba a fájl olvasásakor: ' + err.message;
+      }
+    });
+
+    function showToast(msg) {
+      const el = document.getElementById('tooltipToast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.display = 'none'; }, 3200);
+    }
+
+    function renderDaily() {
+      const holiday = getHungarianHoliday(selectedDate);
+      const dateLabel = document.getElementById('dailyDateLabel');
+      dateLabel.innerHTML = `${selectedDate.getFullYear()}. ${String(selectedDate.getMonth() + 1).padStart(2, '0')}. ${String(selectedDate.getDate()).padStart(2, '0')}.` +
+        (holiday ? ` <span class="holiday-pill" onclick="showToast('${holiday.icon} ${holiday.name}')">${holiday.icon}</span>` : '');
+
+      document.getElementById('dailyDayName').textContent = DAY_NAMES[selectedDate.getDay()];
+
+      const banner = document.getElementById('dailyHolidayBanner');
+      if (holiday) {
+        banner.style.display = 'flex';
+        banner.innerHTML = `<span style="font-size:1.2rem;">${holiday.icon}</span><span><strong>${holiday.name}</strong> – Üzemtechnikusnak pihenőnap</span>`;
+      } else {
+        banner.style.display = 'none';
+      }
+
+      const buckets = { UT: [], DE: [], DU: [], EJ: [], OFF: [] };
+
+      for (const [name, prof] of Object.entries(appData.staff)) {
+        if (prof.group === 'Inaktív') continue;
+        const st = evaluateDayStatus(name, selectedDate);
+        if (buckets[st.shift]) {
+          if (st.shift === 'UT' && name !== TECH_NAME) continue;
+          buckets[st.shift].push({ name, prof, st });
+        }
+      }
+
+      const rankOrder = (r) => {
+        const idx = RANKS.indexOf(r);
+        return idx === -1 ? 99 : idx;
+      };
+      for (const key of Object.keys(buckets)) {
+        buckets[key].sort((a, b) => rankOrder(a.prof.rank) - rankOrder(b.prof.rank) || a.name.localeCompare(b.name, 'hu'));
+      }
+
+      const container = document.getElementById('dailyContent');
+      container.innerHTML = '';
+
+      for (const shiftCode of ['UT', 'DE', 'DU', 'EJ']) {
+        const list = buckets[shiftCode];
+        if (shiftCode === 'UT' && list.length === 0) continue;
+        const meta = SHIFT_META[shiftCode];
+        const scheduledGrp = shiftCode !== 'UT' ? getScheduledGroupForShift(shiftCode, selectedDate) : '';
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-header">
+            <div>
+              <span class="shift-dot" style="background:${meta.color}"></span>
+              ${meta.title}
+              ${scheduledGrp ? `<span style="color:var(--text-muted); font-weight:500;"> · ${scheduledGrp}</span>` : ''}
+            </div>
+            <span style="font-size:0.8rem; color:var(--text-muted);">${list.length} fő</span>
+          </div>
+          <div>
+            ${list.length === 0 ? `<div style="padding:10px 14px; font-size:0.85rem; color:var(--text-muted);">Nincs beosztott dolgozó</div>` :
+              list.map(item => `
+                <div class="person-row" onclick="openPersonCalendar('${item.name.replace(/'/g, "\\'")}')">
+                  <div>
+                    <div class="person-name">${item.name}</div>
+                    <div class="person-rank">${item.name === TECH_NAME ? 'Üzemtechnikus (Állandó reggeles)' : `${item.prof.rank} · ${item.prof.group}`}</div>
+                  </div>
+                  <div class="badges">
+                    ${item.st.kind === 'swap' ? `<span class="badge badge-swap">${item.st.badge}</span>` : ''}
+                    ${item.st.kind === 'extra' ? `<span class="badge badge-extra">${item.st.badge}</span>` : ''}
+                  </div>
+                </div>
+              `).join('')
+            }
+          </div>
+        `;
+        container.appendChild(card);
+      }
+
+      if (buckets.OFF.length > 0) {
+        const offCard = document.createElement('div');
+        offCard.className = 'card';
+        offCard.innerHTML = `
+          <div class="card-header">
+            <div><span class="shift-dot" style="background:var(--off-color)"></span>Távol van (Szabadság / Táppénz)</div>
+            <span style="font-size:0.8rem; color:var(--text-muted);">${buckets.OFF.length} fő</span>
+          </div>
+          <div>
+            ${buckets.OFF.map(item => `
+              <div class="person-row" onclick="openPersonCalendar('${item.name.replace(/'/g, "\\'")}')">
+                <div>
+                  <div class="person-name">${item.name}</div>
+                  <div class="person-rank">${item.name === TECH_NAME ? 'Üzemtechnikus' : `${item.prof.rank} · ${item.prof.group}`}</div>
+                </div>
+                <div class="badges">
+                  <span class="badge badge-off">${item.st.offLabel}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        container.appendChild(offCard);
+      }
+    }
+
+    function renderCalendar() {
+      const sel = document.getElementById("calPersonSelect");
+      const activeNames = Object.keys(appData.staff)
+        .filter(n => appData.staff[n].group !== "Inaktív")
+        .sort((a, b) => a.localeCompare(b, "hu"));
+
+      const currentVal = sel.value || localStorage.getItem("pinnedPerson") || activeNames[0] || "";
+      sel.innerHTML = activeNames.map(n => `<option value="${n}">${n}</option>`).join("");
+      if (currentVal && activeNames.includes(currentVal)) sel.value = currentVal;
+
+      const person = sel.value;
+      const pinned = localStorage.getItem("pinnedPerson");
+      document.getElementById("pinPersonBtn").textContent = (person && person === pinned) ? "★" : "☆";
+
+      const grid = document.getElementById("calGrid");
+      if (!person) {
+        grid.innerHTML = "<div style=\"grid-column:1/-1; padding:12px; color:var(--text-muted);\">Nincs betöltött adat.</div>";
+        return;
+      }
+
+      const prof = appData.staff[person] || { group: "", rank: "" };
+      document.getElementById("calPersonMeta").textContent = person === TECH_NAME
+        ? "Üzemtechnikus · Állandó reggeles (Hétfő–Péntek)"
+        : `${prof.group} · ${prof.rank}`;
+      document.getElementById("calMonthLabel").textContent = `${calYear}. ${MONTH_NAMES[calMonth]}`;
+
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const firstDow = (new Date(calYear, calMonth, 1).getDay() + 6) % 7;
+
+      let extraCount = 0;
+      let offCount = 0;
+      let swapCount = 0;
+
+      const parts = ["H", "K", "Sze", "Cs", "P", "Szo", "V"].map(d => `<div class="cal-head">${d}</div>`);
+      for (let i = 0; i < firstDow; i++) parts.push("<div class=\"cal-cell empty\"></div>");
+
+      const todayIso = toISO(new Date());
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dObj = new Date(calYear, calMonth, day);
+        const iso = toISO(dObj);
+        const st = evaluateDayStatus(person, dObj);
+        const holiday = getHungarianHoliday(dObj);
+
+        if (st.kind === "extra") extraCount++;
+        if (st.kind === "off") offCount++;
+        if (st.kind === "swap") swapCount++;
+
+        let code = "";
+        let color = "var(--text-muted)";
+        let dotColor = "";
+
+        if (SHIFT_META[st.shift]) {
+          code = SHIFT_META[st.shift].code;
+          color = SHIFT_META[st.shift].color;
+        } else if (st.shift === "OFF") {
+          code = st.offLabel.startsWith("Táppénz") ? "Tp" : "Sz";
+          color = "var(--off-color)";
+        }
+
+        if (st.kind === "swap") dotColor = "#3b82f6";
+        if (st.kind === "extra") dotColor = "#22c55e";
+
+        const isToday = iso === todayIso ? "today" : "";
+        const isSel = selectedCalDay === iso ? "selected" : "";
+
+        parts.push(`
+          <div class="cal-cell ${isToday} ${isSel}" data-iso="${iso}" onclick="selectCalDay('${iso}')">
+            <div class="cal-top">
+              <span>${day}</span>
+              ${holiday ? `<span title="${holiday.name}">${holiday.icon}</span>` : ""}
+            </div>
+            <div class="cal-code" style="color:${color}">${code}</div>
+            <div class="cal-dot" style="background:${dotColor || "transparent"}"></div>
+          </div>
+        `);
+      }
+
+      grid.innerHTML = parts.join("");
+
+      document.getElementById("calStats").innerHTML = `
+        <div class="stat-box"><div class="stat-val" style="color:var(--extra-text)">+${extraCount}</div><div class="stat-lbl">Ledolgozás</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--off-color)">-${offCount}</div><div class="stat-lbl">Szabadság / Táv.</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--swap-text)">${swapCount}</div><div class="stat-lbl">Műszakcsere</div></div>
+      `;
+
+      if (selectedCalDay && selectedCalDay.startsWith(`${calYear}-${String(calMonth + 1).padStart(2, "0")}`)) {
+        updateCalDayDetail(selectedCalDay);
+      } else {
+        document.getElementById("calDayDetail").style.display = "none";
+      }
+    }
+
+    function updateCalDayDetail(iso) {
+      const person = document.getElementById("calPersonSelect").value;
+      const [y, m, d] = iso.split("-").map(Number);
+      const dObj = new Date(y, m - 1, d);
+      const st = evaluateDayStatus(person, dObj);
+      const holiday = getHungarianHoliday(dObj);
+
+      const box = document.getElementById("calDayDetail");
+      box.style.display = "block";
+      box.innerHTML = `
+        <div style="font-weight:700; margin-bottom:4px;">
+          ${y}. ${String(m).padStart(2, "0")}. ${String(d).padStart(2, "0")}. (${DAY_NAMES[dObj.getDay()]})
+          ${holiday ? ` · ${holiday.icon} ${holiday.name}` : ""}
+        </div>
+        <div style="font-size:0.88rem; color:var(--text-muted); margin-bottom:10px;">${st.detail}</div>
+        <button class="btn-primary" style="width:100%;" onclick="jumpToDailyDate('${iso}')">Napi csapat megnyitása ezen a napon →</button>
+      `;
+    }
+
+    window.jumpToDailyDate = function(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      selectedDate = new Date(y, m - 1, d);
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelector("[data-tab=\"daily\"]").classList.add("active");
+      document.getElementById("viewCalendar").style.display = "none";
+      document.getElementById("viewWeekly").style.display = "none";
+      document.getElementById("viewStats").style.display = "none";
+      document.getElementById("viewDaily").style.display = "block";
+      renderDaily();
+    };
+
+    window.selectCalDay = function(iso) {
+      selectedCalDay = iso;
+      document.querySelectorAll(".cal-cell.selected").forEach(el => el.classList.remove("selected"));
+      const target = document.querySelector(`.cal-cell[data-iso="${iso}"]`);
+      if (target) target.classList.add("selected");
+      updateCalDayDetail(iso);
+    };
+
+    window.openPersonCalendar = function(name) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelector('[data-tab="calendar"]').classList.add('active');
+      document.getElementById("viewDaily").style.display = "none";
+      document.getElementById("viewWeekly").style.display = "none";
+      document.getElementById("viewStats").style.display = "none";
+      document.getElementById("viewCalendar").style.display = "block";
+      document.getElementById('calPersonSelect').value = name;
+      document.getElementById('statsPersonSelect').value = name;
+      calYear = selectedDate.getFullYear();
+      calMonth = selectedDate.getMonth();
+      renderCalendar();
+      renderStatsPage();
+    };
+
+    function renderAdminLists() {
+      const cycleBox = document.getElementById('cycleConfigList');
+      cycleBox.innerHTML = ['1. műszak', '2. műszak', '3. műszak', '4. műszak', '5. műszak'].map(g => `
+        <div class="cycle-edit-row">
+          <span><strong>${g}</strong></span>
+          <select onchange="updateCycleStart('${g}', this.value)">
+            ${CYCLE_STEPS.map((st, idx) => `<option value="${idx}" ${Number(appData.cycleStartJan1[g]) === idx ? 'selected' : ''}>${st.label}</option>`).join('')}
+          </select>
+        </div>
+      `).join('');
+
+      const staffBox = document.getElementById('staffConfigList');
+      const names = Object.keys(appData.staff)
+        .filter(name => name !== TECH_NAME)
+        .sort((a, b) => a.localeCompare(b, 'hu'));
+
+      staffBox.innerHTML = names.map(name => {
+        const p = appData.staff[name];
+        const safeName = name.replace(/"/g, '&quot;');
+        return `
+          <div class="staff-edit-row">
+            <div>${name}</div>
+            <select onchange="updateStaffGroup(this.dataset.name, this.value)" data-name="${safeName}">
+              ${GROUPS.map(g => `<option value="${g}" ${p.group === g ? 'selected' : ''}>${g}</option>`).join('')}
+            </select>
+            <select onchange="updateStaffRank(this.dataset.name, this.value)" data-name="${safeName}">
+              ${RANKS.map(r => `<option value="${r}" ${p.rank === r ? 'selected' : ''}>${r}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.updateCycleStart = function(group, idx) {
+      appData.cycleStartJan1[group] = Number(idx);
+      autoDetectShiftGroups();
+      saveLocal();
+      renderAdminLists();
+      renderAll();
+    };
+
+    window.updateStaffGroup = function(name, group) {
+      if (!appData.staff[name]) appData.staff[name] = { group, rank: 'Egyéb' };
+      appData.staff[name].group = group;
+      saveLocal();
+      renderAll();
+    };
+
+    window.updateStaffRank = function(name, rank) {
+      if (!appData.staff[name]) appData.staff[name] = { group: '1. műszak', rank };
+      appData.staff[name].rank = rank;
+      saveLocal();
+      renderAll();
+    };
+
+    function saveLocal() {
+      localStorage.setItem('muszakAppData', JSON.stringify(appData));
+      document.getElementById('syncStamp').textContent = appData.updatedAt ? `Frissítve: ${appData.updatedAt}` : 'Nincs adat';
+    }
+
+    async function syncFromCloud() {
+      const isGhPages = location.hostname.endsWith('github.io');
+      const endpoints = isGhPages ? ['./beosztas.json'] : ['/api/beosztas', './beosztas.json'];
+      for (const url of endpoints) {
+        try {
+          const res = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) continue;
+          const remote = await res.json();
+          if (remote && !remote.empty && remote.schedules) {
+            if (!appData.updatedAt || remote.updatedAt !== appData.updatedAt) {
+              appData = {
+                updatedAt: remote.updatedAt || null,
+                cycleStartJan1: { ...DEFAULT_CYCLE, ...(remote.cycleStartJan1 || {}) },
+                staff: remote.staff || {},
+                schedules: remote.schedules || {},
+                personalStats: remote.personalStats || {}
+              };
+              saveLocal();
+              renderAdminLists();
+              renderAll();
+            }
+            return;
+          }
+        } catch (_) {}
+      }
+    }
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'beosztas.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (parsed && parsed.schedules) {
+          appData = {
+            updatedAt: parsed.updatedAt || new Date().toLocaleString('hu-HU'),
+            cycleStartJan1: { ...DEFAULT_CYCLE, ...(parsed.cycleStartJan1 || {}) },
+            staff: parsed.staff || {},
+            schedules: parsed.schedules || {},
+            personalStats: parsed.personalStats || {}
+          };
+          saveLocal();
+          renderAdminLists();
+          renderAll();
+          document.getElementById('cloudStatus').textContent = `JSON sikeresen betöltve! (${Object.keys(appData.staff).length} kolléga)`;
+        }
+      } catch (err) {
+        document.getElementById('cloudStatus').textContent = 'Hibás JSON fájl!';
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('uploadCloudBtn').addEventListener('click', async () => {
+      const pin = document.getElementById('adminPinInput').value.trim();
+      const statusEl = document.getElementById('cloudStatus');
+      if (!pin) {
+        statusEl.textContent = 'Add meg az Admin PIN-kódot!';
+        return;
+      }
+      statusEl.textContent = 'Feltöltés...';
+      try {
+        const res = await fetch('/api/beosztas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-admin-pin': pin },
+          body: JSON.stringify(appData)
+        });
+        const out = await res.json();
+        if (!res.ok) {
+          statusEl.textContent = 'Hiba: ' + (out.error || res.status);
+        } else {
+          statusEl.textContent = 'Sikeresen feltöltve! Minden kollégánál ez a friss verzió jelenik meg.';
+        }
+      } catch (err) {
+        statusEl.textContent = 'Hálózati hiba: ' + err.message;
+      }
+    });
+
+    let tapCount = 0;
+    let tapTimer = null;
+    document.getElementById('syncStamp').addEventListener('click', () => {
+      tapCount++;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => { tapCount = 0; }, 1500);
+      if (tapCount >= 5) {
+        tapCount = 0;
+        renderAdminLists();
+        document.getElementById('adminModal').classList.add('open');
+      }
+    });
+
+    document.getElementById('closeAdminBtn').addEventListener('click', () => {
+      document.getElementById('adminModal').classList.remove('open');
+    });
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      document.getElementById('themeToggle').textContent = next === 'dark' ? '🌙' : '☀️';
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        document.getElementById("viewDaily").style.display = tab === "daily" ? "block" : "none";
+        document.getElementById("viewWeekly").style.display = tab === "weekly" ? "block" : "none";
+        document.getElementById("viewCalendar").style.display = tab === "calendar" ? "block" : "none";
+        document.getElementById("viewStats").style.display = tab === "stats" ? "block" : "none";
+        renderAll();
+      });
+    });
+
+    document.getElementById("prevWeekBtn").addEventListener("click", () => { const prevW = addDays(weekMonday, -7); if (prevW >= new Date(2026, 11, 28)) { weekMonday = prevW; renderWeekly(); } });
+    document.getElementById("nextWeekBtn").addEventListener("click", () => { weekMonday = addDays(weekMonday, 7); renderWeekly(); });
+    document.getElementById("thisWeekBtn").addEventListener("click", () => { const now = new Date(); weekMonday = getMonday(now < MIN_DATE ? MIN_DATE : now); renderWeekly(); });
+
+    document.getElementById("prevDayBtn").addEventListener("click", () => { const prev = addDays(selectedDate, -1); if (prev >= MIN_DATE) { selectedDate = prev; renderDaily(); } });
+    document.getElementById('nextDayBtn').addEventListener('click', () => { selectedDate = addDays(selectedDate, 1); renderDaily(); });
+    document.getElementById("todayBtn").addEventListener("click", () => { const now = new Date(); selectedDate = now < MIN_DATE ? new Date(2027, 0, 1) : now; renderDaily(); });
+
+    document.getElementById('prevMonthBtn').addEventListener('click', () => {
+      calMonth--;
+      if (calMonth < 0) { if (calYear > 2027) { calMonth = 11; calYear--; } else { calMonth = 0; } }
+      renderCalendar();
+    });
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+      calMonth++;
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar();
+    });
+
+    document.getElementById('calPersonSelect').addEventListener('change', (e) => {
+      document.getElementById("statsPersonSelect").value = e.target.value;
+      renderCalendar();
+      renderStatsPage();
+    });
+    document.getElementById('pinPersonBtn').addEventListener('click', () => {
+      const val = document.getElementById('calPersonSelect').value;
+      if (val) {
+        localStorage.setItem('pinnedPerson', val);
+        renderCalendar();
+        renderStatsPage();
+        showToast(`${val} rögzítve saját névként`);
+      }
+    });
+
+    document.getElementById("statsPersonSelect").addEventListener("change", (e) => {
+      document.getElementById("calPersonSelect").value = e.target.value;
+      renderStatsPage();
+      renderCalendar();
+    });
+    document.getElementById("statsPinBtn").addEventListener("click", () => {
+      const val = document.getElementById("statsPersonSelect").value;
+      if (val) {
+        localStorage.setItem("pinnedPerson", val);
+        renderStatsPage();
+        renderCalendar();
+        showToast(`${val} rögzítve saját névként`);
+      }
+    });
+
+    function getMonday(d) {
+      const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const day = date.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      date.setDate(date.getDate() + diff);
+      return date;
+    }
+
+    function getISOWeekInfo(date) {
+      const target = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = target.getUTCDay() || 7;
+      target.setUTCDate(target.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((target - yearStart) / 86400000) + 1) / 7);
+      return { year: target.getUTCFullYear(), week: weekNo };
+    }
+
+    function renderWeekly() {
+      const days = [0, 1, 2, 3, 4, 5, 6].map(offset => addDays(weekMonday, offset));
+      const info = getISOWeekInfo(days[0]);
+      document.getElementById("weekNumberLabel").textContent = `${info.year} · ${info.week}. hét`;
+
+      const fmtShort = (d) => `${String(d.getMonth() + 1).padStart(2, "0")}. ${String(d.getDate()).padStart(2, "0")}.`;
+      document.getElementById("weekRangeLabel").textContent = `${fmtShort(days[0])} – ${fmtShort(days[6])}`;
+
+      const rankOrder = (r) => {
+        const idx = RANKS.indexOf(r);
+        return idx === -1 ? 99 : idx;
+      };
+
+      const shortDayLabels = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
+      const headCols = days.map((d, i) => {
+        const hol = getHungarianHoliday(d);
+        return `<div>${shortDayLabels[i]}<br><span style="font-weight:500;">${d.getDate()}.</span>${hol ? ` ${hol.icon}` : ""}</div>`;
+      }).join("");
+
+      const container = document.getElementById("weeklyContent");
+      const shiftGroups = ["1. műszak", "2. műszak", "3. műszak", "4. műszak", "5. műszak"];
+
+      container.innerHTML = shiftGroups.map(grp => {
+        const members = Object.entries(appData.staff)
+          .filter(([name, prof]) => name !== TECH_NAME && prof.group === grp)
+          .map(([name, prof]) => ({ name, prof }))
+          .sort((a, b) => rankOrder(a.prof.rank) - rankOrder(b.prof.rank) || a.name.localeCompare(b.name, "hu"));
+
+        const rowsHtml = members.length === 0
+          ? `<div style="padding:10px 14px; font-size:0.84rem; color:var(--text-muted);">Nincs hozzárendelt dolgozó</div>`
+          : members.map(m => {
+              const cells = days.map(d => {
+                const iso = toISO(d);
+                const st = evaluateDayStatus(m.name, d);
+                let code = "–";
+                let color = "var(--text-muted)";
+                let ring = "";
+
+                if (SHIFT_META[st.shift]) {
+                  code = SHIFT_META[st.shift].code;
+                  color = SHIFT_META[st.shift].color;
+                } else if (st.shift === "OFF") {
+                  code = st.offLabel.startsWith("Táppénz") ? "Tp" : "Sz";
+                  color = "var(--off-color)";
+                }
+
+                if (st.kind === "swap") ring = "swap-ring";
+                if (st.kind === "extra") ring = "extra-ring";
+
+                return `<div class="week-cell ${ring}" style="color:${color}" onclick="jumpToDailyDate('${iso}')">${code}</div>`;
+              }).join("");
+
+              return `
+                <div class="week-row">
+                  <div class="week-person" onclick="openPersonCalendar('${m.name.replace(/'/g, "\\'")}')">
+                    <div class="week-person-name">${m.name}</div>
+                    <div class="week-person-rank">${m.prof.rank}</div>
+                  </div>
+                  ${cells}
+                </div>
+              `;
+            }).join("");
+
+        return `
+          <div class="card">
+            <div class="card-header">
+              <div><strong>${grp}</strong></div>
+              <span style="font-size:0.78rem; color:var(--text-muted);">${members.length} fő</span>
+            </div>
+            <div class="week-row week-head">
+              <div style="text-align:left;">Név</div>
+              ${headCols}
+            </div>
+            ${rowsHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderStatsPage() {
+      const sel = document.getElementById("statsPersonSelect");
+      const activeNames = Object.keys(appData.staff)
+        .filter(n => appData.staff[n].group !== "Inaktív")
+        .sort((a, b) => a.localeCompare(b, "hu"));
+
+      const currentVal = sel.value || document.getElementById("calPersonSelect").value || localStorage.getItem("pinnedPerson") || activeNames[0] || "";
+      sel.innerHTML = activeNames.map(n => `<option value="${n}">${n}</option>`).join("");
+      if (currentVal && activeNames.includes(currentVal)) sel.value = currentVal;
+
+      const person = sel.value;
+      const pinned = localStorage.getItem("pinnedPerson");
+      document.getElementById("statsPinBtn").textContent = (person && person === pinned) ? "★" : "☆";
+
+      const container = document.getElementById("statsContent");
+      if (!person) {
+        container.innerHTML = "<div class=\"card\" style=\"padding:14px; color:var(--text-muted);\">Nincs betöltött adat.</div>";
+        return;
+      }
+
+      const prof = appData.staff[person] || { group: "", rank: "" };
+      document.getElementById("statsPersonMeta").textContent = person === TECH_NAME
+        ? "Üzemtechnikus · Állandó reggeles (Hétfő–Péntek)"
+        : `${prof.group} · ${prof.rank}`;
+
+      const shortMonths = ["Jan", "Feb", "Már", "Ápr", "Máj", "Jún", "Júl", "Aug", "Sze", "Okt", "Nov", "Dec"];
+      document.getElementById("statsMonthPills").innerHTML = shortMonths.map((m, idx) =>
+        `<button class="m-pill ${idx === statsSelectedMonth ? "active" : ""}" onclick="selectStatsMonth(${idx})">${m}</button>`
+      ).join("");
+
+      const data = appData.personalStats && appData.personalStats[person];
+      if (!data) {
+        container.innerHTML = "<div class=\"card\" style=\"padding:14px; color:var(--text-muted);\">Ehhez a névhez nem található egyéni munkalap az Excelben.</div>";
+        return;
+      }
+
+      const getVal = (key) => {
+        const entry = Object.entries(data).find(([k]) => k.startsWith(key));
+        return entry ? entry[1] : null;
+      };
+
+      const renderBlock = (title, rowsSpec) => {
+        const rowsHtml = rowsSpec.map(spec => {
+          const item = getVal(spec.key);
+          if (!item) return "";
+          const mVal = spec.noMonth ? "–" : item.months[statsSelectedMonth];
+          const yVal = spec.noYear ? "–" : item.year;
+          const colorStyle = spec.highlight ? `color:${item.year > 0 ? "var(--off-color)" : "var(--ut-color)"}` : "";
+          return `
+            <div class="sheet-row ${spec.bold ? "bold" : ""}">
+              <div>${spec.label || item.label}</div>
+              <div class="sheet-vals">
+                <span class="sheet-val-m">${mVal}</span>
+                <span class="sheet-val-y" style="${colorStyle}">${yVal}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="sheet-block">
+            <div class="sheet-block-title" style="display:flex; justify-content:space-between;">
+              <span>${title}</span>
+              <span style="font-size:0.74rem; color:var(--text-muted);">${shortMonths[statsSelectedMonth]} / Éves Σ</span>
+            </div>
+            ${rowsHtml}
+          </div>
+        `;
+      };
+
+      const szabOssz = getVal("szabadságos napjainak száma")?.year || 0;
+      const szabMaradt = getVal("éves ki nem vett szabadsága")?.year || 0;
+      const szabKivett = getVal("szabadságos napok sz összesen")?.year || 0;
+      const ledolgEv = getVal("összes ledolgozott munkanap")?.year || 0;
+      const elmEv = getVal("összes elméleti munkanap")?.year || 0;
+      const tartozikEv = getVal("tartozik_vege")?.year || 0;
+
+      const topCards = `
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" style="color:var(--ut-color)">${szabMaradt} nap</div>
+            <div class="stat-lbl">Maradt szab. (${szabKivett}/${szabOssz})</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">${ledolgEv} / ${elmEv}</div>
+            <div class="stat-lbl">Ledolgozott / Elm.</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" style="color:${tartozikEv > 0 ? "var(--off-color)" : "var(--ut-color)"}">${tartozikEv} nap</div>
+            <div class="stat-lbl">Éves tartozás</div>
+          </div>
+        </div>
+      `;
+
+      container.innerHTML = topCards +
+        renderBlock("1. Elméleti beosztás", [
+          { key: "elméleti délelőtt" },
+          { key: "elméleti délután" },
+          { key: "elméleti éjszaka" },
+          { key: "összes elméleti munkanap", bold: true }
+        ]) +
+        renderBlock("2. Szabadságok", [
+          { key: "szabadságos napjainak száma", noMonth: true, bold: true },
+          { key: "kivett szabadságok délelőtt" },
+          { key: "kivett szabadságok délután" },
+          { key: "kivett szabadságok éjszaka" },
+          { key: "szab_szabadnapon_1" },
+          { key: "szabadságos napok sz összesen", bold: true },
+          { key: "éves ki nem vett szabadsága", noMonth: true, bold: true }
+        ]) +
+        renderBlock("3. Ledolgozott műszakok és betegség", [
+          { key: "ledolgozott délelőtt" },
+          { key: "ledolgozott délután" },
+          { key: "ledolgozott éjszaka" },
+          { key: "összes ledolgozott munkanap", bold: true },
+          { key: "munkanapon beteg" },
+          { key: "táppénzes napok száma", bold: true }
+        ]) +
+        renderBlock("4. Munkaidőkeret, átvállalás és tartozás", [
+          { key: "éves munkaidő keret", noMonth: true, bold: true },
+          { key: "szab_szabadnapon_2" },
+          { key: "átvállalt délelőtt" },
+          { key: "átvállalt délután" },
+          { key: "átvállalt éjszaka" },
+          { key: "összesen", bold: true },
+          { key: "tartozik_vege", label: "Éves tartozás", noMonth: true, bold: true, highlight: true },
+          { key: "nappalos elméleti munkanap" },
+          { key: "havi lebontásban tartozás", noYear: true, highlight: true },
+          { key: "havi lebontásban tartozik göngyölt", noYear: true, bold: true, highlight: true }
+        ]);
+    }
+
+    window.selectStatsMonth = function(mIdx) {
+      statsSelectedMonth = mIdx;
+      renderStatsPage();
+    };
+
+    function renderAll() {
+      renderDaily();
+      renderWeekly();
+      renderCalendar();
+      renderStatsPage();
+    }
+
+    (function init() {
+      const savedTheme = localStorage.getItem('theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      document.getElementById('themeToggle').textContent = savedTheme === 'dark' ? '🌙' : '☀️';
+
+      const cached = localStorage.getItem('muszakAppData');
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          appData = {
+            updatedAt: parsed.updatedAt || null,
+            cycleStartJan1: { ...DEFAULT_CYCLE, ...(parsed.cycleStartJan1 || {}) },
+            staff: parsed.staff || {},
+            schedules: parsed.schedules || {},
+            personalStats: parsed.personalStats || {}
+          };
+        } catch (_) {}
+      }
+      document.getElementById('syncStamp').textContent = appData.updatedAt ? `Frissítve: ${appData.updatedAt}` : 'Nincs adat';
+      renderAll();
+      syncFromCloud();
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>
