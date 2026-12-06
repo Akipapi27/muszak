@@ -653,6 +653,19 @@
     let weekMonday = getMonday(selectedDate);
     let statsSelectedMonth = new Date().getMonth();
 
+    function formatSyncTime(val) {
+      if (!val) return 'Nincs adat';
+      if (typeof val === 'string' && val.includes('T') && val.endsWith('Z')) {
+        const d = new Date(val);
+        if (!isNaN(d.getTime())) {
+          return 'Frissítve: ' + d.toLocaleString('hu-HU', {
+            year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+          });
+        }
+      }
+      return `Frissítve: ${val}`;
+    }
+
     function getEasterSunday(year) {
       const a = year % 19;
       const b = Math.floor(year / 100);
@@ -1405,7 +1418,7 @@
 
     function saveLocal() {
       localStorage.setItem('muszakAppData', JSON.stringify(appData));
-      document.getElementById('syncStamp').textContent = appData.updatedAt ? `Frissítve: ${appData.updatedAt}` : 'Nincs adat';
+      document.getElementById('syncStamp').textContent = formatSyncTime(appData.updatedAt);
     }
 
     async function syncFromCloud() {
@@ -1840,7 +1853,7 @@
           };
         } catch (_) {}
       }
-      document.getElementById('syncStamp').textContent = appData.updatedAt ? `Frissítve: ${appData.updatedAt}` : 'Nincs adat';
+      document.getElementById('syncStamp').textContent = formatSyncTime(appData.updatedAt);
       renderAll();
       syncFromCloud();
 
