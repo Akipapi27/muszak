@@ -531,14 +531,14 @@
 
     const CYCLE_STEPS = ['DE', 'DE', 'DU', 'DU', 'EJ', 'EJ', 'PIH', 'PIH', 'PIH', 'PIH'];
 
-    // 2027. január 1-jei horgonyciklus
+    // 2027. január 1-jei horgonyciklus (minden év ebből számolódik)
     const ANCHOR_YEAR = 2027;
     const ANCHOR_CYCLE_JAN1 = {
-      '1. műszak': 7,
-      '2. műszak': 5,
-      '3. műszak': 3,
-      '4. műszak': 1,
-      '5. műszak': 9
+      '1. műszak': 7, // 2. pihenő
+      '2. műszak': 5, // 2. éjszaka
+      '3. műszak': 3, // 2. délután
+      '4. műszak': 1, // 2. délelőtt
+      '5. műszak': 9  // 4. pihenő
     };
 
     const SHIFT_META = {
@@ -571,9 +571,6 @@
     let statsSelectedMonth = selectedDate.getMonth();
 
     function getCycleForYear(year) {
-      if (appData.cycleStartJan1ByYear && appData.cycleStartJan1ByYear[year]) {
-        return appData.cycleStartJan1ByYear[year];
-      }
       const anchorJan1 = Date.UTC(ANCHOR_YEAR, 0, 1);
       const targetJan1 = Date.UTC(year, 0, 1);
       const diffDays = Math.round((targetJan1 - anchorJan1) / 86400000);
@@ -717,8 +714,9 @@
       const cycleMap = getCycleForYear(date.getFullYear());
       const startIdx = cycleMap[group];
       if (startIdx === undefined) return 'PIH';
-      const jan1 = new Date(date.getFullYear(), 0, 1);
-      const diffDays = Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()) - jan1) / 86400000);
+      const jan1 = Date.UTC(date.getFullYear(), 0, 1);
+      const curDay = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+      const diffDays = Math.round((curDay - jan1) / 86400000);
       const idx = (((Number(startIdx) + diffDays) % 10) + 10) % 10;
       return CYCLE_STEPS[idx];
     }
