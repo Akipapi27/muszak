@@ -729,7 +729,8 @@
     }
 
     function evaluateDayStatus(name, date) {
-      const iso = toISO(date);
+      const lookupDate = (date.getFullYear() === 2026) ? addDays(date, -1) : date;
+      const iso = toISO(lookupDate);
       const rec = (appData.schedules[iso] && appData.schedules[iso][name]) || { theo: '', act: '', offType: '' };
       const isTech = (name === TECH_NAME);
       const profile = isTech
