@@ -89,6 +89,29 @@
 
     main { max-width: 720px; margin: 0 auto; padding: 12px; }
 
+    .year-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+    }
+    .year-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .year-pill.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
     .nav-bar {
       display: flex;
       align-items: center;
@@ -460,7 +483,7 @@
 </head>
 <body>
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v22</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v23</span></div>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Nincs adat</span>
       <button id="themeToggle" class="theme-btn" title="Téma váltása">🌙</button>
@@ -469,11 +492,12 @@
 
   <main>
     <section id="viewDaily">
+      <div class="year-bar" id="dailyYearBar"></div>
       <div class="nav-bar">
         <button class="nav-btn" id="prevDayBtn">◀</button>
         <div class="date-center">
-          <div class="date-main" id="dailyDateLabel">2027. 01. 01.</div>
-          <div class="date-sub" id="dailyDayName">Péntek</div>
+          <div class="date-main" id="dailyDateLabel">2026. 01. 01.</div>
+          <div class="date-sub" id="dailyDayName">Csütörtök</div>
         </div>
         <button class="nav-btn" id="todayBtn">Ma</button>
         <button class="nav-btn" id="nextDayBtn">▶</button>
@@ -484,11 +508,12 @@
     </section>
 
     <section id="viewWeekly" style="display:none;">
+      <div class="year-bar" id="weeklyYearBar"></div>
       <div class="nav-bar">
         <button class="nav-btn" id="prevWeekBtn">◀</button>
         <div class="date-center">
-          <div class="date-main" id="weekNumberLabel">2027 · 1. hét</div>
-          <div class="date-sub" id="weekRangeLabel">01. 04. – 01. 10.</div>
+          <div class="date-main" id="weekNumberLabel">2026 · 1. hét</div>
+          <div class="date-sub" id="weekRangeLabel">12. 29. – 01. 04.</div>
         </div>
         <button class="nav-btn" id="thisWeekBtn">Ma</button>
         <button class="nav-btn" id="nextWeekBtn">▶</button>
@@ -497,6 +522,7 @@
     </section>
 
     <section id="viewCalendar" style="display:none;">
+      <div class="year-bar" id="calYearBar"></div>
       <div class="person-select-bar">
         <select id="calPersonSelect"></select>
         <button id="pinPersonBtn" class="nav-btn" title="Saját név rögzítése">☆</button>
@@ -506,7 +532,7 @@
       <div class="nav-bar">
         <button class="nav-btn" id="prevMonthBtn">◀</button>
         <div class="date-center">
-          <div class="date-main" id="calMonthLabel">2027. január</div>
+          <div class="date-main" id="calMonthLabel">2026. január</div>
         </div>
         <button class="nav-btn" id="nextMonthBtn">▶</button>
       </div>
@@ -517,6 +543,7 @@
     </section>
 
     <section id="viewStats" style="display:none;">
+      <div class="year-bar" id="statsYearBar"></div>
       <div class="person-select-bar">
         <select id="statsPersonSelect"></select>
         <button id="statsPinBtn" class="nav-btn" title="Saját név rögzítése">☆</button>
@@ -546,7 +573,7 @@
       <div class="admin-section">
         <strong>1. Céges Excel beolvasása (helyben a böngészőben)</strong>
         <p style="font-size:0.8rem; color:var(--text-muted); margin:4px 0 8px;">
-          Beolvassa az <em>Elméleti munkabeosztás</em>, a <em>Tényleges munkaidő</em> és a 23 egyéni egyenleg munkalapot.
+          A fájlnévből automatikusan felismeri az évet (aktuális vagy jövő év), és hozzáfűzi az adatokhoz.
         </p>
         <input type="file" id="excelInput" accept=".xlsx,.xls" />
         <div id="excelStatus" style="font-size:0.82rem; margin-top:6px; color:var(--accent);"></div>
@@ -605,6 +632,9 @@
     ];
 
     const TECH_NAME = 'Kemény Gábor';
+    const CURRENT_YEAR = new Date().getFullYear();
+    const MAX_YEAR = CURRENT_YEAR + 1;
+    const MIN_DATE = new Date(CURRENT_YEAR, 0, 1);
 
     const CYCLE_STEPS = [
       { label: '1. délelőtt', shift: 'DE' },
@@ -639,19 +669,74 @@
 
     let appData = {
       updatedAt: null,
+      years: [CURRENT_YEAR],
       cycleStartJan1: { ...DEFAULT_CYCLE },
+      cycleStartJan1ByYear: {},
       staff: {},
       schedules: {},
-      personalStats: {}
+      personalStats: {},
+      personalStatsByYear: {}
     };
 
-    const MIN_DATE = new Date(2027, 0, 1);
-    let selectedDate = new Date() < MIN_DATE ? new Date(2027, 0, 1) : new Date();
+    let selectedDate = new Date() < MIN_DATE ? new Date(CURRENT_YEAR, 0, 1) : new Date();
     let calYear = selectedDate.getFullYear();
     let calMonth = selectedDate.getMonth();
     let selectedCalDay = null;
     let weekMonday = getMonday(selectedDate);
-    let statsSelectedMonth = new Date().getMonth();
+    let statsSelectedYear = selectedDate.getFullYear();
+    let statsSelectedMonth = selectedDate.getMonth();
+
+    function getAvailableYears() {
+      const set = new Set((appData.years || []).map(Number).filter(y => y >= CURRENT_YEAR && y <= MAX_YEAR));
+      for (const iso of Object.keys(appData.schedules || {})) {
+        const y = Number(iso.slice(0, 4));
+        if (y >= CURRENT_YEAR && y <= MAX_YEAR) set.add(y);
+      }
+      for (const yKey of Object.keys(appData.personalStatsByYear || {})) {
+        const y = Number(yKey);
+        if (y >= CURRENT_YEAR && y <= MAX_YEAR) set.add(y);
+      }
+      if (set.size === 0) set.add(CURRENT_YEAR);
+      return Array.from(set).sort((a, b) => a - b);
+    }
+
+    function renderYearBars() {
+      const years = getAvailableYears();
+      const makeHtml = (activeYear, fnName) => years.length <= 1 ? '' : years.map(y =>
+        `<button class="year-pill ${y === activeYear ? 'active' : ''}" onclick="${fnName}(${y})">${y}</button>`
+      ).join('');
+
+      document.getElementById('dailyYearBar').innerHTML = makeHtml(selectedDate.getFullYear(), 'jumpDailyYear');
+      document.getElementById('weeklyYearBar').innerHTML = makeHtml(getISOWeekInfo(weekMonday).year, 'jumpWeeklyYear');
+      document.getElementById('calYearBar').innerHTML = makeHtml(calYear, 'jumpCalYear');
+      document.getElementById('statsYearBar').innerHTML = makeHtml(statsSelectedYear, 'jumpStatsYear');
+    }
+
+    window.jumpDailyYear = function(y) {
+      const now = new Date();
+      selectedDate = (y === now.getFullYear())
+        ? new Date(y, now.getMonth(), now.getDate())
+        : new Date(y, selectedDate.getMonth(), Math.min(selectedDate.getDate(), 28));
+      renderDaily();
+    };
+
+    window.jumpWeeklyYear = function(y) {
+      const now = new Date();
+      const base = (y === now.getFullYear()) ? now : new Date(y, 0, 1);
+      weekMonday = getMonday(base);
+      renderWeekly();
+    };
+
+    window.jumpCalYear = function(y) {
+      calYear = y;
+      selectedCalDay = null;
+      renderCalendar();
+    };
+
+    window.jumpStatsYear = function(y) {
+      statsSelectedYear = y;
+      renderStatsPage();
+    };
 
     function formatSyncTime(val) {
       if (!val) return 'Nincs adat';
@@ -723,6 +808,12 @@
       return holidayYearCache[y][iso] || null;
     }
 
+    function getCycleForYear(y) {
+      return (appData.cycleStartJan1ByYear && appData.cycleStartJan1ByYear[y])
+        || appData.cycleStartJan1
+        || DEFAULT_CYCLE;
+    }
+
     function getExpectedGroupShift(group, date) {
       if (!group || group === 'Inaktív') return 'PIH';
       if (group === 'Üzemtechnikus') {
@@ -731,7 +822,8 @@
         if (dow === 0 || dow === 6 || holiday) return 'PIH';
         return 'UT';
       }
-      const startIdx = appData.cycleStartJan1[group];
+      const cycleMap = getCycleForYear(date.getFullYear());
+      const startIdx = cycleMap[group];
       if (startIdx === undefined) return 'PIH';
       const jan1 = new Date(date.getFullYear(), 0, 1);
       const diffDays = Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()) - jan1) / 86400000);
@@ -853,9 +945,9 @@
       return 'Ügyeletes villanyszerelő';
     }
 
-    // --- AUTOMATIKUS 1–5. MŰSZAK BESOROLÁS AZ ELMÉLETI BEOSZTÁS ÉS A JAN 1. CIKLUS ALAPJÁN ---
-    function autoDetectShiftGroups() {
-      const dates = Object.keys(appData.schedules || {}).sort();
+    function autoDetectShiftGroups(targetYear) {
+      const prefix = `${targetYear}-`;
+      const dates = Object.keys(appData.schedules || {}).filter(d => d.startsWith(prefix)).sort();
       if (dates.length < 15) return;
 
       const sampleDates = dates.slice(0, 30);
@@ -881,7 +973,6 @@
           return code;
         });
 
-        // Ha nincs elméleti műszakja (pl. régi/inaktív név), meghagyjuk vagy Inaktívra tehető
         if (activeShiftsCount === 0) continue;
 
         let bestGroup = prof.group || '1. műszak';
@@ -905,8 +996,8 @@
       }
     }
 
-    function parsePersonalSheets(wb) {
-      appData.personalStats = {};
+    function parsePersonalSheets(wb, targetYear) {
+      const statsOut = {};
       const numVal = (v) => {
         if (v === "" || v === null || v === undefined) return 0;
         if (typeof v === "number") return v;
@@ -974,9 +1065,12 @@
         }
 
         if (Object.keys(items).length >= 3) {
-          appData.personalStats[personName] = items;
+          statsOut[personName] = items;
         }
       }
+      if (!appData.personalStatsByYear) appData.personalStatsByYear = {};
+      appData.personalStatsByYear[targetYear] = statsOut;
+      appData.personalStats = statsOut;
     }
 
     function parseCentralSheet(sheet, isActual, targetYear) {
@@ -1053,6 +1147,13 @@
       statusEl.textContent = 'Beolvasás folyamatban...';
 
       try {
+        const yearMatch = file.name.match(/\b(20\d{2})\b/);
+        const targetYear = yearMatch ? Number(yearMatch[1]) : CURRENT_YEAR;
+        if (targetYear < CURRENT_YEAR || targetYear > MAX_YEAR) {
+          statusEl.textContent = `A ${targetYear}. évi fájl kívül esik az aktuális (${CURRENT_YEAR}–${MAX_YEAR}) tartományon.`;
+          return;
+        }
+
         const buf = await file.arrayBuffer();
         const wb = XLSX.read(buf, { type: 'array' });
 
@@ -1064,15 +1165,17 @@
           return;
         }
 
-        const targetYear = 2027;
         const prevStaff = { ...appData.staff };
 
-        appData.schedules = {};
-        appData.staff = {};
+        for (const iso of Object.keys(appData.schedules)) {
+          if (iso.startsWith(`${targetYear}-`) || Number(iso.slice(0, 4)) < CURRENT_YEAR) {
+            delete appData.schedules[iso];
+          }
+        }
+
         const theoDays = parseCentralSheet(wb.Sheets[theoName], false, targetYear);
         const actDays = parseCentralSheet(wb.Sheets[actName], true, targetYear);
 
-        // Megőrizzük a korábbi rangokat / Inaktív státuszokat, ha már léteztek
         for (const [name, oldProf] of Object.entries(prevStaff)) {
           if (appData.staff[name]) {
             appData.staff[name].rank = oldProf.rank || appData.staff[name].rank;
@@ -1080,26 +1183,18 @@
           }
         }
 
-        parsePersonalSheets(wb);
-        autoDetectShiftGroups();
+        parsePersonalSheets(wb, targetYear);
+        autoDetectShiftGroups(targetYear);
+        appData.years = getAvailableYears();
 
         appData.updatedAt = new Date().toLocaleString('hu-HU', {
           year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
         });
 
-        const loadedDates = Object.keys(appData.schedules).sort();
-        if (loadedDates.length > 0 && !appData.schedules[toISO(selectedDate)]) {
-          const [y, m, d] = loadedDates[0].split('-').map(Number);
-          selectedDate = new Date(y, m - 1, d);
-          calYear = y;
-          calMonth = m - 1;
-          weekMonday = getMonday(selectedDate);
-        }
-
         saveLocal();
         renderAdminLists();
         renderAll();
-        statusEl.textContent = `Sikeres beolvasás (${targetYear})! (${Object.keys(appData.staff).length} kolléga, ${Object.keys(appData.personalStats || {}).length} egyéni lap, ${Math.max(theoDays, actDays)} nap)`;
+        statusEl.textContent = `Sikeres beolvasás (${targetYear})! (${Object.keys(appData.staff).length} kolléga, ${Math.max(theoDays, actDays)} nap)`;
       } catch (err) {
         statusEl.textContent = 'Hiba a fájl olvasásakor: ' + err.message;
       }
@@ -1114,6 +1209,7 @@
     }
 
     function renderDaily() {
+      renderYearBars();
       const holiday = getHungarianHoliday(selectedDate);
       const dateLabel = document.getElementById('dailyDateLabel');
       dateLabel.innerHTML = `${selectedDate.getFullYear()}. ${String(selectedDate.getMonth() + 1).padStart(2, '0')}. ${String(selectedDate.getDate()).padStart(2, '0')}.` +
@@ -1215,6 +1311,7 @@
     }
 
     function renderCalendar() {
+      renderYearBars();
       const sel = document.getElementById("calPersonSelect");
       const activeNames = Object.keys(appData.staff)
         .filter(n => appData.staff[n].group !== "Inaktív")
@@ -1357,6 +1454,7 @@
       document.getElementById('statsPersonSelect').value = name;
       calYear = selectedDate.getFullYear();
       calMonth = selectedDate.getMonth();
+      statsSelectedYear = calYear;
       renderCalendar();
       renderStatsPage();
     };
@@ -1396,7 +1494,8 @@
 
     window.updateCycleStart = function(group, idx) {
       appData.cycleStartJan1[group] = Number(idx);
-      autoDetectShiftGroups();
+      const years = getAvailableYears();
+      autoDetectShiftGroups(years[years.length - 1]);
       saveLocal();
       renderAdminLists();
       renderAll();
@@ -1433,10 +1532,13 @@
             if (!appData.updatedAt || remote.updatedAt !== appData.updatedAt) {
               appData = {
                 updatedAt: remote.updatedAt || null,
+                years: remote.years || [CURRENT_YEAR],
                 cycleStartJan1: { ...DEFAULT_CYCLE, ...(remote.cycleStartJan1 || {}) },
+                cycleStartJan1ByYear: remote.cycleStartJan1ByYear || {},
                 staff: remote.staff || {},
                 schedules: remote.schedules || {},
-                personalStats: remote.personalStats || {}
+                personalStats: remote.personalStats || {},
+                personalStatsByYear: remote.personalStatsByYear || {}
               };
               saveLocal();
               renderAdminLists();
@@ -1467,10 +1569,13 @@
         if (parsed && parsed.schedules) {
           appData = {
             updatedAt: parsed.updatedAt || new Date().toLocaleString('hu-HU'),
+            years: parsed.years || [CURRENT_YEAR],
             cycleStartJan1: { ...DEFAULT_CYCLE, ...(parsed.cycleStartJan1 || {}) },
+            cycleStartJan1ByYear: parsed.cycleStartJan1ByYear || {},
             staff: parsed.staff || {},
             schedules: parsed.schedules || {},
-            personalStats: parsed.personalStats || {}
+            personalStats: parsed.personalStats || {},
+            personalStatsByYear: parsed.personalStatsByYear || {}
           };
           saveLocal();
           renderAdminLists();
@@ -1546,17 +1651,18 @@
       });
     });
 
-    document.getElementById("prevWeekBtn").addEventListener("click", () => { const prevW = addDays(weekMonday, -7); if (prevW >= new Date(2026, 11, 28)) { weekMonday = prevW; renderWeekly(); } });
+    const MIN_WEEK_START = getMonday(MIN_DATE);
+    document.getElementById("prevWeekBtn").addEventListener("click", () => { const prevW = addDays(weekMonday, -7); if (prevW >= MIN_WEEK_START) { weekMonday = prevW; renderWeekly(); } });
     document.getElementById("nextWeekBtn").addEventListener("click", () => { weekMonday = addDays(weekMonday, 7); renderWeekly(); });
     document.getElementById("thisWeekBtn").addEventListener("click", () => { const now = new Date(); weekMonday = getMonday(now < MIN_DATE ? MIN_DATE : now); renderWeekly(); });
 
     document.getElementById("prevDayBtn").addEventListener("click", () => { const prev = addDays(selectedDate, -1); if (prev >= MIN_DATE) { selectedDate = prev; renderDaily(); } });
     document.getElementById('nextDayBtn').addEventListener('click', () => { selectedDate = addDays(selectedDate, 1); renderDaily(); });
-    document.getElementById("todayBtn").addEventListener("click", () => { const now = new Date(); selectedDate = now < MIN_DATE ? new Date(2027, 0, 1) : now; renderDaily(); });
+    document.getElementById("todayBtn").addEventListener("click", () => { const now = new Date(); selectedDate = now < MIN_DATE ? new Date(CURRENT_YEAR, 0, 1) : now; renderDaily(); });
 
     document.getElementById('prevMonthBtn').addEventListener('click', () => {
       calMonth--;
-      if (calMonth < 0) { if (calYear > 2027) { calMonth = 11; calYear--; } else { calMonth = 0; } }
+      if (calMonth < 0) { if (calYear > CURRENT_YEAR) { calMonth = 11; calYear--; } else { calMonth = 0; } }
       renderCalendar();
     });
     document.getElementById('nextMonthBtn').addEventListener('click', () => {
@@ -1613,6 +1719,7 @@
     }
 
     function renderWeekly() {
+      renderYearBars();
       const days = [0, 1, 2, 3, 4, 5, 6].map(offset => addDays(weekMonday, offset));
       const info = getISOWeekInfo(days[0]);
       document.getElementById("weekNumberLabel").textContent = `${info.year} · ${info.week}. hét`;
@@ -1692,6 +1799,7 @@
     }
 
     function renderStatsPage() {
+      renderYearBars();
       const sel = document.getElementById("statsPersonSelect");
       const activeNames = Object.keys(appData.staff)
         .filter(n => appData.staff[n].group !== "Inaktív")
@@ -1721,9 +1829,12 @@
         `<button class="m-pill ${idx === statsSelectedMonth ? "active" : ""}" onclick="selectStatsMonth(${idx})">${m}</button>`
       ).join("");
 
-      const data = appData.personalStats && appData.personalStats[person];
+      const yearStatsMap = (appData.personalStatsByYear && appData.personalStatsByYear[statsSelectedYear])
+        || appData.personalStats
+        || {};
+      const data = yearStatsMap[person];
       if (!data) {
-        container.innerHTML = "<div class=\"card\" style=\"padding:14px; color:var(--text-muted);\">Ehhez a névhez nem található egyéni munkalap az Excelben.</div>";
+        container.innerHTML = `<div class="card" style="padding:14px; color:var(--text-muted);">Ehhez a névhez (${statsSelectedYear}) nem található egyéni munkalap az Excelben.</div>`;
         return;
       }
 
@@ -1754,7 +1865,7 @@
           <div class="sheet-block">
             <div class="sheet-block-title" style="display:flex; justify-content:space-between;">
               <span>${title}</span>
-              <span style="font-size:0.74rem; color:var(--text-muted);">${shortMonths[statsSelectedMonth]} / Éves Σ</span>
+              <span style="font-size:0.74rem; color:var(--text-muted);">${shortMonths[statsSelectedMonth]} / ${statsSelectedYear} Σ</span>
             </div>
             ${rowsHtml}
           </div>
@@ -1780,7 +1891,7 @@
           </div>
           <div class="stat-box">
             <div class="stat-val" style="color:${tartozikEv > 0 ? "var(--off-color)" : "var(--ut-color)"}">${tartozikEv} nap</div>
-            <div class="stat-lbl">Éves tartozás</div>
+            <div class="stat-lbl">Éves tartozás (${statsSelectedYear})</div>
           </div>
         </div>
       `;
@@ -1846,10 +1957,13 @@
           const parsed = JSON.parse(cached);
           appData = {
             updatedAt: parsed.updatedAt || null,
+            years: parsed.years || [CURRENT_YEAR],
             cycleStartJan1: { ...DEFAULT_CYCLE, ...(parsed.cycleStartJan1 || {}) },
+            cycleStartJan1ByYear: parsed.cycleStartJan1ByYear || {},
             staff: parsed.staff || {},
             schedules: parsed.schedules || {},
-            personalStats: parsed.personalStats || {}
+            personalStats: parsed.personalStats || {},
+            personalStatsByYear: parsed.personalStatsByYear || {}
           };
         } catch (_) {}
       }
