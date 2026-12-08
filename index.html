@@ -435,7 +435,7 @@
 </head>
 <body>
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v25</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v26</span></div>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
       <button id="themeToggle" class="theme-btn" title="Téma váltása">🌙</button>
@@ -729,7 +729,7 @@
     }
 
     function evaluateDayStatus(name, date) {
-      const lookupDate = (date.getFullYear() === 2026) ? addDays(date, -1) : date;
+      const lookupDate = (date.getFullYear() === 2026) ? addDays(date, 1) : date;
       const iso = toISO(lookupDate);
       const rec = (appData.schedules[iso] && appData.schedules[iso][name]) || { theo: '', act: '', offType: '' };
       const isTech = (name === TECH_NAME);
