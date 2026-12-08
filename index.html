@@ -470,7 +470,7 @@
 </head>
 <body>
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v27</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v28</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -1548,7 +1548,7 @@
     function renderBoardMessages() {
       const list = document.getElementById("boardList");
       if (!list) return;
-      const cutoff = Date.now() - 21 * 24 * 60 * 60 * 1000;
+      const cutoff = Date.now() - 60 * 24 * 60 * 60 * 1000;
       const entries = Object.entries(boardMessages)
         .filter(([, m]) => m && m.text && (m.ts || 0) > cutoff)
         .sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0));
@@ -1603,7 +1603,7 @@
         updateBoardBadge();
 
         if (autoPopupOnStart) {
-          const cutoff = Date.now() - 21 * 24 * 60 * 60 * 1000;
+          const cutoff = Date.now() - 60 * 24 * 60 * 60 * 1000;
           const hasActive = Object.values(boardMessages).some(m => m && !m.solved && (m.ts || 0) > cutoff);
           if (hasActive) {
             openMessageBoard();
