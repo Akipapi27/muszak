@@ -470,7 +470,7 @@
 </head>
 <body>
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v29</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v30</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -1478,7 +1478,7 @@
         <div class="board-empty">Üzenetek betöltése...</div>
       </div>
       <div class="board-form">
-        <select id="boardAuthor" class="board-select"></select>
+        <select id="boardAuthor" class="board-select" onchange="saveBoardAuthor(this.value)"></select>
         <div class="board-form-row">
           <textarea id="boardText" class="board-input" rows="2" maxlength="400" placeholder="Írj ide, ha műszakot cserélnél vagy üzennél a többieknek..."></textarea>
           <button type="button" class="board-send" onclick="postBoardMessage()">Küldés</button>
@@ -1505,10 +1505,18 @@
       return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}. ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
+    function saveBoardAuthor(val) {
+      if (val) {
+        localStorage.setItem("boardLastAuthor", val);
+      } else {
+        localStorage.removeItem("boardLastAuthor");
+      }
+    }
+
     function populateBoardAuthors() {
       const sel = document.getElementById("boardAuthor");
       if (!sel) return;
-      const prev = sel.value || localStorage.getItem("boardLastAuthor") || (typeof appData !== "undefined" && appData.selectedPerson) || "";
+      const prev = localStorage.getItem("boardLastAuthor") || sel.value || (typeof appData !== "undefined" && appData.selectedPerson) || "";
       let names = [];
       if (typeof appData !== "undefined" && Array.isArray(appData.people) && appData.people.length) {
         names = appData.people.map(p => typeof p === "string" ? p : p.name).filter(Boolean);
