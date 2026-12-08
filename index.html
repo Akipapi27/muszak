@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Műszakbeosztás</title>
   <link rel="manifest" href="./manifest.json" />
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -73,7 +72,6 @@
       font-size: 0.75rem;
       color: var(--text-muted);
       user-select: none;
-      cursor: pointer;
       padding: 4px 6px;
       border-radius: 6px;
     }
@@ -215,7 +213,7 @@
       gap: 8px;
       margin-bottom: 12px;
     }
-    select, input[type="text"], input[type="password"], input[type="date"] {
+    select {
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
@@ -307,29 +305,6 @@
     }
     .tab-btn.active { color: var(--accent); }
 
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.75);
-      z-index: 50;
-      display: none;
-      overflow-y: auto;
-      padding: 16px;
-    }
-    .modal-backdrop.open { display: block; }
-    .modal-box {
-      max-width: 720px;
-      margin: 0 auto;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-    }
-    .admin-section {
-      border-top: 1px solid var(--border);
-      padding-top: 12px;
-      margin-top: 12px;
-    }
     .btn-primary {
       background: var(--accent);
       color: #0f172a;
@@ -339,30 +314,7 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .btn-secondary {
-      background: var(--surface-2);
-      color: var(--text);
-      border: none;
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .staff-edit-row {
-      display: grid;
-      grid-template-columns: 1.3fr 1fr 1.2fr;
-      gap: 6px;
-      align-items: center;
-      padding: 6px 0;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.85rem;
-    }
-    .cycle-edit-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 5px 0;
-    }
+
     .tooltip-toast {
       position: fixed;
       bottom: 76px;
@@ -483,9 +435,9 @@
 </head>
 <body>
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v23</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v24</span></div>
     <div class="header-right">
-      <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Nincs adat</span>
+      <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
       <button id="themeToggle" class="theme-btn" title="Téma váltása">🌙</button>
     </div>
   </header>
@@ -496,8 +448,8 @@
       <div class="nav-bar">
         <button class="nav-btn" id="prevDayBtn">◀</button>
         <div class="date-center">
-          <div class="date-main" id="dailyDateLabel">2026. 01. 01.</div>
-          <div class="date-sub" id="dailyDayName">Csütörtök</div>
+          <div class="date-main" id="dailyDateLabel">–</div>
+          <div class="date-sub" id="dailyDayName">–</div>
         </div>
         <button class="nav-btn" id="todayBtn">Ma</button>
         <button class="nav-btn" id="nextDayBtn">▶</button>
@@ -512,8 +464,8 @@
       <div class="nav-bar">
         <button class="nav-btn" id="prevWeekBtn">◀</button>
         <div class="date-center">
-          <div class="date-main" id="weekNumberLabel">2026 · 1. hét</div>
-          <div class="date-sub" id="weekRangeLabel">12. 29. – 01. 04.</div>
+          <div class="date-main" id="weekNumberLabel">–</div>
+          <div class="date-sub" id="weekRangeLabel">–</div>
         </div>
         <button class="nav-btn" id="thisWeekBtn">Ma</button>
         <button class="nav-btn" id="nextWeekBtn">▶</button>
@@ -532,7 +484,7 @@
       <div class="nav-bar">
         <button class="nav-btn" id="prevMonthBtn">◀</button>
         <div class="date-center">
-          <div class="date-main" id="calMonthLabel">2026. január</div>
+          <div class="date-main" id="calMonthLabel">–</div>
         </div>
         <button class="nav-btn" id="nextMonthBtn">▶</button>
       </div>
@@ -563,56 +515,6 @@
 
   <div id="tooltipToast" class="tooltip-toast"></div>
 
-  <div id="adminModal" class="modal-backdrop">
-    <div class="modal-box">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="margin:0;">Adminisztráció</h3>
-        <button class="btn-secondary" id="closeAdminBtn">Bezárás ✕</button>
-      </div>
-
-      <div class="admin-section">
-        <strong>1. Céges Excel beolvasása (helyben a böngészőben)</strong>
-        <p style="font-size:0.8rem; color:var(--text-muted); margin:4px 0 8px;">
-          A fájlnévből automatikusan felismeri az évet (aktuális vagy jövő év), és hozzáfűzi az adatokhoz.
-        </p>
-        <input type="file" id="excelInput" accept=".xlsx,.xls" />
-        <div id="excelStatus" style="font-size:0.82rem; margin-top:6px; color:var(--accent);"></div>
-      </div>
-
-      <div class="admin-section">
-        <strong>2. Év eleji ciklusindítás (Január 1. állapota az 1–5. műszakra)</strong>
-        <p style="font-size:0.78rem; color:var(--text-muted); margin:4px 0 8px;">
-          A folyamatos 3 műszakos munkarend (1–5. műszak) cikluskezdése. Módosításakor az automatikus műszakcsoport-besorolás is ehhez igazodik.
-        </p>
-        <div id="cycleConfigList"></div>
-      </div>
-
-      <div class="admin-section">
-        <strong>3. Kollégák műszakcsoportja és rangja (1–5. műszak)</strong>
-        <p style="font-size:0.78rem; color:var(--text-muted); margin:4px 0 8px;">
-          Ha egy régi vagy kilépett név szerepel a táblázatban, állítsd <strong>Inaktív</strong>-ra, és eltűnik a nézetekből.
-        </p>
-        <div id="staffConfigList" style="max-height:260px; overflow-y:auto; margin-top:8px;"></div>
-      </div>
-
-      <div class="admin-section">
-        <strong>4. Mentés és megosztás a kollégákkal</strong>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-          <button class="btn-secondary" id="exportJsonBtn">JSON mentése fájlba</button>
-          <label class="btn-secondary" style="cursor:pointer;">
-            JSON betöltése
-            <input type="file" id="importJsonInput" accept=".json" style="display:none;" />
-          </label>
-        </div>
-        <div style="display:flex; gap:8px; margin-top:10px; align-items:center;">
-          <input type="password" id="adminPinInput" placeholder="Admin PIN" style="width:120px;" />
-          <button class="btn-primary" id="uploadCloudBtn">Feltöltés a közös tárhelyre</button>
-        </div>
-        <div id="cloudStatus" style="font-size:0.82rem; margin-top:6px;"></div>
-      </div>
-    </div>
-  </div>
-
   <script>
     const RANKS = [
       'Műszakvezető',
@@ -622,32 +524,22 @@
       'Egyéb'
     ];
 
-    const GROUPS = [
-      '1. műszak',
-      '2. műszak',
-      '3. műszak',
-      '4. műszak',
-      '5. műszak',
-      'Inaktív'
-    ];
-
     const TECH_NAME = 'Kemény Gábor';
     const CURRENT_YEAR = new Date().getFullYear();
     const MAX_YEAR = CURRENT_YEAR + 1;
     const MIN_DATE = new Date(CURRENT_YEAR, 0, 1);
 
-    const CYCLE_STEPS = [
-      { label: '1. délelőtt', shift: 'DE' },
-      { label: '2. délelőtt', shift: 'DE' },
-      { label: '1. délután', shift: 'DU' },
-      { label: '2. délután', shift: 'DU' },
-      { label: '1. éjszaka', shift: 'EJ' },
-      { label: '2. éjszaka', shift: 'EJ' },
-      { label: '1. pihenő', shift: 'PIH' },
-      { label: '2. pihenő', shift: 'PIH' },
-      { label: '3. pihenő', shift: 'PIH' },
-      { label: '4. pihenő', shift: 'PIH' }
-    ];
+    const CYCLE_STEPS = ['DE', 'DE', 'DU', 'DU', 'EJ', 'EJ', 'PIH', 'PIH', 'PIH', 'PIH'];
+
+    // 2027. január 1-jei horgonyciklus
+    const ANCHOR_YEAR = 2027;
+    const ANCHOR_CYCLE_JAN1 = {
+      '1. műszak': 7,
+      '2. műszak': 5,
+      '3. műszak': 3,
+      '4. műszak': 1,
+      '5. műszak': 9
+    };
 
     const SHIFT_META = {
       UT: { title: 'Üzemtechnikus (H–P, 06:00 – 14:00)', code: 'Üt', color: 'var(--ut-color)' },
@@ -659,18 +551,10 @@
     const DAY_NAMES = ['Vasárnap', 'Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek', 'Szombat'];
     const MONTH_NAMES = ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'];
 
-    const DEFAULT_CYCLE = {
-      '1. műszak': 0,
-      '2. műszak': 2,
-      '3. műszak': 4,
-      '4. műszak': 6,
-      '5. műszak': 8
-    };
-
     let appData = {
       updatedAt: null,
       years: [CURRENT_YEAR],
-      cycleStartJan1: { ...DEFAULT_CYCLE },
+      cycleStartJan1: null,
       cycleStartJan1ByYear: {},
       staff: {},
       schedules: {},
@@ -685,6 +569,20 @@
     let weekMonday = getMonday(selectedDate);
     let statsSelectedYear = selectedDate.getFullYear();
     let statsSelectedMonth = selectedDate.getMonth();
+
+    function getCycleForYear(year) {
+      if (appData.cycleStartJan1ByYear && appData.cycleStartJan1ByYear[year]) {
+        return appData.cycleStartJan1ByYear[year];
+      }
+      const anchorJan1 = Date.UTC(ANCHOR_YEAR, 0, 1);
+      const targetJan1 = Date.UTC(year, 0, 1);
+      const diffDays = Math.round((targetJan1 - anchorJan1) / 86400000);
+      const cycle = {};
+      for (const [group, baseIdx] of Object.entries(ANCHOR_CYCLE_JAN1)) {
+        cycle[group] = (((baseIdx + diffDays) % 10) + 10) % 10;
+      }
+      return cycle;
+    }
 
     function getAvailableYears() {
       const set = new Set((appData.years || []).map(Number).filter(y => y >= CURRENT_YEAR && y <= MAX_YEAR));
@@ -808,12 +706,6 @@
       return holidayYearCache[y][iso] || null;
     }
 
-    function getCycleForYear(y) {
-      return (appData.cycleStartJan1ByYear && appData.cycleStartJan1ByYear[y])
-        || appData.cycleStartJan1
-        || DEFAULT_CYCLE;
-    }
-
     function getExpectedGroupShift(group, date) {
       if (!group || group === 'Inaktív') return 'PIH';
       if (group === 'Üzemtechnikus') {
@@ -828,7 +720,7 @@
       const jan1 = new Date(date.getFullYear(), 0, 1);
       const diffDays = Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()) - jan1) / 86400000);
       const idx = (((Number(startIdx) + diffDays) % 10) + 10) % 10;
-      return CYCLE_STEPS[idx].shift;
+      return CYCLE_STEPS[idx];
     }
 
     function getScheduledGroupForShift(shiftCode, date) {
@@ -899,306 +791,6 @@
         detail: 'Pihenőnap.'
       };
     }
-
-    function findColumnRanges(headerRow) {
-      let utCol = -1, deCol = -1, duCol = -1, ejCol = -1, szabCol = -1, betegCol = -1;
-      for (let c = 0; c < headerRow.length; c++) {
-        const h = String(headerRow[c] || '').trim().toLowerCase();
-        if (h.includes('üzemtechnikus')) utCol = c;
-        else if (h.includes('délelőtt')) deCol = c;
-        else if (h.includes('délután')) duCol = c;
-        else if (h.includes('éjszaka')) ejCol = c;
-        else if (h.includes('szabadság')) szabCol = c;
-        else if (h.includes('betegség')) betegCol = c;
-      }
-
-      if (utCol !== -1 && deCol !== -1 && duCol !== -1 && ejCol !== -1) {
-        const ranges = [
-          { start: utCol, end: deCol - 1, type: 'shift', code: 'UT' },
-          { start: deCol, end: duCol - 1, type: 'shift', code: 'DE' },
-          { start: duCol, end: ejCol - 1, type: 'shift', code: 'DU' },
-          { start: ejCol, end: (szabCol !== -1 ? szabCol - 1 : ejCol + 5), type: 'shift', code: 'EJ' }
-        ];
-        if (szabCol !== -1) {
-          ranges.push({ start: szabCol, end: (betegCol !== -1 ? betegCol - 1 : szabCol + 7), type: 'off', label: 'Szabadság' });
-        }
-        if (betegCol !== -1) {
-          ranges.push({ start: betegCol, end: Math.min(34, betegCol + 3), type: 'off', label: 'Táppénz' });
-        }
-        return ranges;
-      }
-
-      return [
-        { start: 3, end: 3, type: 'shift', code: 'UT' },
-        { start: 4, end: 12, type: 'shift', code: 'DE' },
-        { start: 13, end: 17, type: 'shift', code: 'DU' },
-        { start: 18, end: 22, type: 'shift', code: 'EJ' },
-        { start: 23, end: 30, type: 'off', label: 'Szabadság' },
-        { start: 31, end: 34, type: 'off', label: 'Táppénz' }
-      ];
-    }
-
-    function guessRankByOffset(offset) {
-      if (offset === 0) return 'Műszakvezető';
-      if (offset === 1) return 'Első elektrikus';
-      if (offset === 2) return 'Másod elektrikus';
-      return 'Ügyeletes villanyszerelő';
-    }
-
-    function autoDetectShiftGroups(targetYear) {
-      const prefix = `${targetYear}-`;
-      const dates = Object.keys(appData.schedules || {}).filter(d => d.startsWith(prefix)).sort();
-      if (dates.length < 15) return;
-
-      const sampleDates = dates.slice(0, 30);
-      const dateObjs = sampleDates.map(iso => {
-        const [y, m, d] = iso.split('-').map(Number);
-        return new Date(y, m - 1, d);
-      });
-
-      const groupNames = ['1. műszak', '2. műszak', '3. műszak', '4. műszak', '5. műszak'];
-
-      for (const [name, prof] of Object.entries(appData.staff)) {
-        if (name === TECH_NAME) {
-          prof.group = 'Üzemtechnikus';
-          continue;
-        }
-        if (prof.group === 'Inaktív') continue;
-
-        let activeShiftsCount = 0;
-        const personShifts = sampleDates.map(iso => {
-          const rec = appData.schedules[iso] && appData.schedules[iso][name];
-          const code = (rec && rec.theo) ? rec.theo : 'PIH';
-          if (code === 'DE' || code === 'DU' || code === 'EJ') activeShiftsCount++;
-          return code;
-        });
-
-        if (activeShiftsCount === 0) continue;
-
-        let bestGroup = prof.group || '1. műszak';
-        let bestScore = -1;
-
-        for (const g of groupNames) {
-          let score = 0;
-          for (let i = 0; i < dateObjs.length; i++) {
-            const expected = getExpectedGroupShift(g, dateObjs[i]);
-            if (personShifts[i] === expected) score++;
-          }
-          if (score > bestScore) {
-            bestScore = score;
-            bestGroup = g;
-          }
-        }
-
-        if (bestScore >= 15) {
-          prof.group = bestGroup;
-        }
-      }
-    }
-
-    function parsePersonalSheets(wb, targetYear) {
-      const statsOut = {};
-      const numVal = (v) => {
-        if (v === "" || v === null || v === undefined) return 0;
-        if (typeof v === "number") return v;
-        const n = Number(String(v).replace(",", ".").trim());
-        return isNaN(n) ? 0 : n;
-      };
-
-      const staffNames = Object.keys(appData.staff);
-
-      for (const sheetName of wb.SheetNames) {
-        const lower = sheetName.toLowerCase();
-        if (lower.includes("elméleti") || lower.includes("tényleges")) continue;
-
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, raw: true, defval: "" });
-        if (rows.length < 10) continue;
-
-        let personName = "";
-        for (let r = 0; r < Math.min(6, rows.length); r++) {
-          for (let c = 0; c < Math.min(20, rows[r].length); c++) {
-            const cellText = String(rows[r][c] || "").trim();
-            if (!cellText) continue;
-            const exact = staffNames.find(n => n.toLowerCase() === cellText.toLowerCase());
-            if (exact) { personName = exact; break; }
-          }
-          if (personName) break;
-        }
-        if (!personName) {
-          const cleanSheet = sheetName.trim().toLowerCase();
-          personName = staffNames.find(n => n.toLowerCase() === cleanSheet)
-            || staffNames.find(n => n.toLowerCase().startsWith(cleanSheet + " "))
-            || sheetName.trim();
-        }
-
-        let sumCol = 16;
-        for (let r = 2; r < Math.min(9, rows.length); r++) {
-          const row = rows[r];
-          for (let c = 0; c < row.length; c++) {
-            const txt = String(row[c] || "").trim().toLowerCase();
-            if (txt === "σ" || txt === "sum" || txt === "összesen") { sumCol = c; break; }
-          }
-        }
-        const janCol = sumCol - 12;
-        const readMonths = (row) => Array.from({ length: 12 }, (_, i) => numVal(row[janCol + i]));
-        const items = {};
-
-        for (let r = 0; r < rows.length; r++) {
-          const row = rows[r];
-          const label = String(row[1] || row[0] || row[2] || "").trim();
-          const low = label.toLowerCase();
-          if (!label || low === "jan." || low === "jan" || low === personName.toLowerCase()) continue;
-
-          let key = low;
-          if (low.startsWith("szabadnapon kivett szabadság")) key = r < 25 ? "szab_szabadnapon_1" : "szab_szabadnapon_2";
-          else if (low.startsWith("tartozik")) key = r < 34 ? "tartozik_keret" : "tartozik_vege";
-
-          let yVal = numVal(row[sumCol]);
-          if (!yVal && low.startsWith("szabadságos napjainak száma")) yVal = numVal(row[janCol - 1]) || numVal(row[3]);
-          if (!yVal && low.startsWith("éves munkaidő keret")) yVal = numVal(row[janCol]) || numVal(row[4]);
-
-          items[key] = {
-            label: label.replace(/:$/, ""),
-            months: readMonths(row),
-            year: yVal
-          };
-        }
-
-        if (Object.keys(items).length >= 3) {
-          statsOut[personName] = items;
-        }
-      }
-      if (!appData.personalStatsByYear) appData.personalStatsByYear = {};
-      appData.personalStatsByYear[targetYear] = statsOut;
-      appData.personalStats = statsOut;
-    }
-
-    function parseCentralSheet(sheet, isActual, targetYear) {
-      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
-      if (rows.length < 3) return 0;
-
-      let headerRowIdx = 1;
-      for (let r = 0; r < Math.min(8, rows.length); r++) {
-        const line = rows[r].map(v => String(v || '').toLowerCase()).join('|');
-        if (line.includes('délelőtt') && line.includes('délután')) {
-          headerRowIdx = r;
-          break;
-        }
-      }
-
-      const ranges = findColumnRanges(rows[headerRowIdx]);
-      const startRow = headerRowIdx + 1;
-      const maxDays = ((targetYear % 4 === 0 && targetYear % 100 !== 0) || targetYear % 400 === 0) ? 366 : 365;
-      let dayOffset = 0;
-
-      for (let r = startRow; r < rows.length && dayOffset < maxDays; r++) {
-        const row = rows[r];
-        const colB = String(row[1] || '').trim();
-        const colC = String(row[2] || '').trim().toLowerCase();
-        const isValidDayRow = colB !== '' || ['hétfő', 'kedd', 'szerda', 'csütörtök', 'péntek', 'szombat', 'vasárnap'].includes(colC);
-        if (!isValidDayRow) continue;
-
-        const currentDate = new Date(targetYear, 0, 1 + dayOffset);
-        const iso = toISO(currentDate);
-        dayOffset++;
-
-        if (!appData.schedules[iso]) appData.schedules[iso] = {};
-
-        for (const range of ranges) {
-          for (let c = range.start; c <= range.end; c++) {
-            const rawName = String(row[c] || '').trim();
-            if (rawName.length < 4 || !/\s+/.test(rawName)) continue;
-
-            if (range.code === 'UT' && rawName !== TECH_NAME) continue;
-
-            const isTech = (rawName === TECH_NAME);
-
-            if (!appData.staff[rawName]) {
-              appData.staff[rawName] = isTech
-                ? { group: 'Üzemtechnikus', rank: 'Üzemtechnikus' }
-                : { group: '1. műszak', rank: guessRankByOffset(c - range.start) };
-            }
-
-            if (!appData.schedules[iso][rawName]) {
-              appData.schedules[iso][rawName] = { theo: '', act: '', offType: '' };
-            }
-
-            if (!isActual) {
-              if (range.type === 'shift') {
-                appData.schedules[iso][rawName].theo = isTech ? 'UT' : range.code;
-              }
-            } else {
-              if (range.type === 'shift') {
-                appData.schedules[iso][rawName].act = isTech ? 'UT' : range.code;
-              } else if (range.type === 'off') {
-                appData.schedules[iso][rawName].offType = range.label;
-              }
-            }
-          }
-        }
-      }
-      return dayOffset;
-    }
-
-    document.getElementById('excelInput').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const statusEl = document.getElementById('excelStatus');
-      statusEl.textContent = 'Beolvasás folyamatban...';
-
-      try {
-        const yearMatch = file.name.match(/\b(20\d{2})\b/);
-        const targetYear = yearMatch ? Number(yearMatch[1]) : CURRENT_YEAR;
-        if (targetYear < CURRENT_YEAR || targetYear > MAX_YEAR) {
-          statusEl.textContent = `A ${targetYear}. évi fájl kívül esik az aktuális (${CURRENT_YEAR}–${MAX_YEAR}) tartományon.`;
-          return;
-        }
-
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-
-        const theoName = wb.SheetNames.find((n) => n.toLowerCase().includes('elméleti'));
-        const actName = wb.SheetNames.find((n) => n.toLowerCase().includes('tényleges'));
-
-        if (!theoName || !actName) {
-          statusEl.textContent = `Hiba: Nem találhatók a lapok! (Talált lapok: ${wb.SheetNames.join(', ')})`;
-          return;
-        }
-
-        const prevStaff = { ...appData.staff };
-
-        for (const iso of Object.keys(appData.schedules)) {
-          if (iso.startsWith(`${targetYear}-`) || Number(iso.slice(0, 4)) < CURRENT_YEAR) {
-            delete appData.schedules[iso];
-          }
-        }
-
-        const theoDays = parseCentralSheet(wb.Sheets[theoName], false, targetYear);
-        const actDays = parseCentralSheet(wb.Sheets[actName], true, targetYear);
-
-        for (const [name, oldProf] of Object.entries(prevStaff)) {
-          if (appData.staff[name]) {
-            appData.staff[name].rank = oldProf.rank || appData.staff[name].rank;
-            if (oldProf.group === 'Inaktív') appData.staff[name].group = 'Inaktív';
-          }
-        }
-
-        parsePersonalSheets(wb, targetYear);
-        autoDetectShiftGroups(targetYear);
-        appData.years = getAvailableYears();
-
-        appData.updatedAt = new Date().toLocaleString('hu-HU', {
-          year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
-        });
-
-        saveLocal();
-        renderAdminLists();
-        renderAll();
-        statusEl.textContent = `Sikeres beolvasás (${targetYear})! (${Object.keys(appData.staff).length} kolléga, ${Math.max(theoDays, actDays)} nap)`;
-      } catch (err) {
-        statusEl.textContent = 'Hiba a fájl olvasásakor: ' + err.message;
-      }
-    });
 
     function showToast(msg) {
       const el = document.getElementById('tooltipToast');
@@ -1459,62 +1051,6 @@
       renderStatsPage();
     };
 
-    function renderAdminLists() {
-      const cycleBox = document.getElementById('cycleConfigList');
-      cycleBox.innerHTML = ['1. műszak', '2. műszak', '3. műszak', '4. műszak', '5. műszak'].map(g => `
-        <div class="cycle-edit-row">
-          <span><strong>${g}</strong></span>
-          <select onchange="updateCycleStart('${g}', this.value)">
-            ${CYCLE_STEPS.map((st, idx) => `<option value="${idx}" ${Number(appData.cycleStartJan1[g]) === idx ? 'selected' : ''}>${st.label}</option>`).join('')}
-          </select>
-        </div>
-      `).join('');
-
-      const staffBox = document.getElementById('staffConfigList');
-      const names = Object.keys(appData.staff)
-        .filter(name => name !== TECH_NAME)
-        .sort((a, b) => a.localeCompare(b, 'hu'));
-
-      staffBox.innerHTML = names.map(name => {
-        const p = appData.staff[name];
-        const safeName = name.replace(/"/g, '&quot;');
-        return `
-          <div class="staff-edit-row">
-            <div>${name}</div>
-            <select onchange="updateStaffGroup(this.dataset.name, this.value)" data-name="${safeName}">
-              ${GROUPS.map(g => `<option value="${g}" ${p.group === g ? 'selected' : ''}>${g}</option>`).join('')}
-            </select>
-            <select onchange="updateStaffRank(this.dataset.name, this.value)" data-name="${safeName}">
-              ${RANKS.map(r => `<option value="${r}" ${p.rank === r ? 'selected' : ''}>${r}</option>`).join('')}
-            </select>
-          </div>
-        `;
-      }).join('');
-    }
-
-    window.updateCycleStart = function(group, idx) {
-      appData.cycleStartJan1[group] = Number(idx);
-      const years = getAvailableYears();
-      autoDetectShiftGroups(years[years.length - 1]);
-      saveLocal();
-      renderAdminLists();
-      renderAll();
-    };
-
-    window.updateStaffGroup = function(name, group) {
-      if (!appData.staff[name]) appData.staff[name] = { group, rank: 'Egyéb' };
-      appData.staff[name].group = group;
-      saveLocal();
-      renderAll();
-    };
-
-    window.updateStaffRank = function(name, rank) {
-      if (!appData.staff[name]) appData.staff[name] = { group: '1. műszak', rank };
-      appData.staff[name].rank = rank;
-      saveLocal();
-      renderAll();
-    };
-
     function saveLocal() {
       localStorage.setItem('muszakAppData', JSON.stringify(appData));
       document.getElementById('syncStamp').textContent = formatSyncTime(appData.updatedAt);
@@ -1533,7 +1069,7 @@
               appData = {
                 updatedAt: remote.updatedAt || null,
                 years: remote.years || [CURRENT_YEAR],
-                cycleStartJan1: { ...DEFAULT_CYCLE, ...(remote.cycleStartJan1 || {}) },
+                cycleStartJan1: remote.cycleStartJan1 || null,
                 cycleStartJan1ByYear: remote.cycleStartJan1ByYear || {},
                 staff: remote.staff || {},
                 schedules: remote.schedules || {},
@@ -1541,7 +1077,6 @@
                 personalStatsByYear: remote.personalStatsByYear || {}
               };
               saveLocal();
-              renderAdminLists();
               renderAll();
             }
             return;
@@ -1549,86 +1084,6 @@
         } catch (_) {}
       }
     }
-
-    document.getElementById('exportJsonBtn').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'beosztas.json';
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    document.getElementById('importJsonInput').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        if (parsed && parsed.schedules) {
-          appData = {
-            updatedAt: parsed.updatedAt || new Date().toLocaleString('hu-HU'),
-            years: parsed.years || [CURRENT_YEAR],
-            cycleStartJan1: { ...DEFAULT_CYCLE, ...(parsed.cycleStartJan1 || {}) },
-            cycleStartJan1ByYear: parsed.cycleStartJan1ByYear || {},
-            staff: parsed.staff || {},
-            schedules: parsed.schedules || {},
-            personalStats: parsed.personalStats || {},
-            personalStatsByYear: parsed.personalStatsByYear || {}
-          };
-          saveLocal();
-          renderAdminLists();
-          renderAll();
-          document.getElementById('cloudStatus').textContent = `JSON sikeresen betöltve! (${Object.keys(appData.staff).length} kolléga)`;
-        }
-      } catch (err) {
-        document.getElementById('cloudStatus').textContent = 'Hibás JSON fájl!';
-      }
-      e.target.value = '';
-    });
-
-    document.getElementById('uploadCloudBtn').addEventListener('click', async () => {
-      const pin = document.getElementById('adminPinInput').value.trim();
-      const statusEl = document.getElementById('cloudStatus');
-      if (!pin) {
-        statusEl.textContent = 'Add meg az Admin PIN-kódot!';
-        return;
-      }
-      statusEl.textContent = 'Feltöltés...';
-      try {
-        const res = await fetch('/api/beosztas', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-admin-pin': pin },
-          body: JSON.stringify(appData)
-        });
-        const out = await res.json();
-        if (!res.ok) {
-          statusEl.textContent = 'Hiba: ' + (out.error || res.status);
-        } else {
-          statusEl.textContent = 'Sikeresen feltöltve! Minden kollégánál ez a friss verzió jelenik meg.';
-        }
-      } catch (err) {
-        statusEl.textContent = 'Hálózati hiba: ' + err.message;
-      }
-    });
-
-    let tapCount = 0;
-    let tapTimer = null;
-    document.getElementById('syncStamp').addEventListener('click', () => {
-      tapCount++;
-      clearTimeout(tapTimer);
-      tapTimer = setTimeout(() => { tapCount = 0; }, 1500);
-      if (tapCount >= 5) {
-        tapCount = 0;
-        renderAdminLists();
-        document.getElementById('adminModal').classList.add('open');
-      }
-    });
-
-    document.getElementById('closeAdminBtn').addEventListener('click', () => {
-      document.getElementById('adminModal').classList.remove('open');
-    });
 
     document.getElementById('themeToggle').addEventListener('click', () => {
       const html = document.documentElement;
@@ -1958,7 +1413,7 @@
           appData = {
             updatedAt: parsed.updatedAt || null,
             years: parsed.years || [CURRENT_YEAR],
-            cycleStartJan1: { ...DEFAULT_CYCLE, ...(parsed.cycleStartJan1 || {}) },
+            cycleStartJan1: parsed.cycleStartJan1 || null,
             cycleStartJan1ByYear: parsed.cycleStartJan1ByYear || {},
             staff: parsed.staff || {},
             schedules: parsed.schedules || {},
