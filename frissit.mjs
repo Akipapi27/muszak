@@ -17,14 +17,14 @@ function kerdez(kerdes) {
   return new Promise((resolve) => {
     rl.question(kerdes, (valasz) => {
       rl.close();
-      resolve(valasz.trim());
+      resolve(valasz.trim().normalize("NFC"));
     });
   });
 }
 
 async function jelszoBeszerzes() {
   if (!ujJelszoMod && fs.existsSync(JELSZO_FAJL)) {
-    const mentett = fs.readFileSync(JELSZO_FAJL, 'utf8').trim();
+    const mentett = fs.readFileSync(JELSZO_FAJL, 'utf8').trim().normalize('NFC');
     if (mentett) return mentett;
   }
 

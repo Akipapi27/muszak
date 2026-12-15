@@ -775,7 +775,7 @@
       const inp = document.getElementById('authPasswordInput');
       const btn = document.getElementById('authSubmitBtn');
       const errEl = document.getElementById('authError');
-      const pass = inp.value.trim();
+      const pass = inp.value.trim().normalize('NFC');
       if (!pass) return;
 
       btn.disabled = true;
@@ -1290,7 +1290,7 @@
     }
 
     async function syncFromCloud() {
-      const savedPass = localStorage.getItem('muszakTeamPass') || '';
+      const savedPass = (localStorage.getItem('muszakTeamPass') || '').normalize('NFC');
 
       try {
         const res = await fetch('./beosztas.enc.json?t=' + Date.now(), { cache: 'no-store' });
