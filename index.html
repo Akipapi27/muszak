@@ -55,6 +55,78 @@
       padding-bottom: 76px;
     }
 
+    /* Jelszóbekérő záróképernyő */
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 10000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-overlay.open { display: flex; }
+    .auth-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 20px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      text-align: center;
+    }
+    .auth-icon { font-size: 2.2rem; margin-bottom: 8px; }
+    .auth-title { font-size: 1.15rem; font-weight: 800; margin-bottom: 6px; }
+    .auth-sub { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px; line-height: 1.4; }
+    .auth-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .auth-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 42px 11px 12px;
+      font-size: 1rem;
+      outline: none;
+    }
+    .auth-input:focus { border-color: var(--accent); }
+    .auth-eye {
+      position: absolute;
+      right: 10px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .auth-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .auth-btn:disabled { opacity: 0.6; cursor: wait; }
+    .auth-error {
+      color: var(--off-color);
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-top: 10px;
+      min-height: 1.1em;
+    }
+
     header {
       position: sticky;
       top: 0;
@@ -67,7 +139,7 @@
       align-items: center;
     }
     .app-title { font-weight: 700; font-size: 1.05rem; }
-    .header-right { display: flex; align-items: center; gap: 10px; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
     .sync-stamp {
       font-size: 0.75rem;
       color: var(--text-muted);
@@ -433,44 +505,59 @@
     }
 
     /* Üzenőfal (Message Board) */
-    .board-btn { position: relative; background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 5px 10px; font-size: 0.82rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; margin-left: auto; }
+    .board-btn { position: relative; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 5px 10px; font-size: 0.82rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; margin-left: auto; margin-right: 8px; }
     .board-badge { display: none; width: 8px; height: 8px; background: #ef4444; border-radius: 50%; }
     .board-badge.has-new { display: inline-block; }
     .board-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.68); z-index: 9999; align-items: center; justify-content: center; padding: 14px; backdrop-filter: blur(2px); }
     .board-overlay.open { display: flex; }
-    .board-modal { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 480px; max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 20px 45px rgba(0,0,0,0.45); overflow: hidden; }
+    .board-modal { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 480px; max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 20px 45px rgba(0,0,0,0.45); overflow: hidden; }
     .board-header { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 1.02rem; }
-    .board-close { background: transparent; border: none; color: var(--muted); font-size: 1.4rem; line-height: 1; cursor: pointer; padding: 2px 6px; }
+    .board-close { background: transparent; border: none; color: var(--text-muted); font-size: 1.4rem; line-height: 1; cursor: pointer; padding: 2px 6px; }
     .board-list { padding: 12px 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; }
-    .board-empty { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 24px 10px; }
+    .board-empty { text-align: center; color: var(--text-muted); font-size: 0.88rem; padding: 24px 10px; }
     .board-item { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
     .board-item.solved { opacity: 0.58; }
     .board-item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 0.8rem; }
     .board-author { font-weight: 700; color: var(--accent); }
-    .board-time { color: var(--muted); font-size: 0.74rem; }
+    .board-time { color: var(--text-muted); font-size: 0.74rem; }
     .board-text { font-size: 0.9rem; line-height: 1.38; white-space: pre-wrap; word-break: break-word; }
     .board-replies { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--border); display: flex; flex-direction: column; gap: 5px; }
     .board-reply { font-size: 0.82rem; line-height: 1.3; }
     .board-reply strong { color: var(--text); }
     .board-actions { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
-    .board-act-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 7px; padding: 3px 8px; font-size: 0.75rem; cursor: pointer; }
+    .board-act-btn { background: transparent; border: 1px solid var(--border); color: var(--text-muted); border-radius: 7px; padding: 3px 8px; font-size: 0.75rem; cursor: pointer; }
     .board-act-btn:hover { color: var(--text); border-color: var(--accent); }
     .board-reply-box { margin-top: 8px; display: none; gap: 6px; }
     .board-reply-box.open { display: flex; }
-    .board-reply-input { flex: 1; background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 9px; font-size: 0.82rem; }
+    .board-reply-input { flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 9px; font-size: 0.82rem; }
     .board-form { padding: 12px 14px; border-top: 1px solid var(--border); background: var(--bg); display: flex; flex-direction: column; gap: 8px; }
     .board-form-row { display: flex; gap: 8px; }
-    .board-select, .board-input { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 9px; padding: 8px 10px; font-size: 0.86rem; }
+    .board-select, .board-input { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 9px; padding: 8px 10px; font-size: 0.86rem; }
     .board-select { width: 100%; }
     .board-input { flex: 1; resize: none; font-family: inherit; }
-    .board-send { background: var(--accent); color: #fff; border: none; border-radius: 9px; padding: 8px 14px; font-weight: 700; font-size: 0.86rem; cursor: pointer; white-space: nowrap; }
+    .board-send { background: var(--accent); color: #0f172a; border: none; border-radius: 9px; padding: 8px 14px; font-weight: 700; font-size: 0.86rem; cursor: pointer; white-space: nowrap; }
     .board-footer-bar { padding: 8px 14px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; }
-    .board-dismiss { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 9px; padding: 6px 14px; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+    .board-dismiss { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 9px; padding: 6px 14px; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
   </style>
 </head>
 <body>
+  <!-- Csapatjelszó Záróképernyő -->
+  <div id="authOverlay" class="auth-overlay">
+    <form class="auth-card" onsubmit="submitTeamPassword(event)">
+      <div class="auth-icon">🔐</div>
+      <div class="auth-title">Műszakbeosztás</div>
+      <div class="auth-sub">A beosztás megtekintéséhez add meg a csapatjelszót. A készülék megjegyzi a belépést.</div>
+      <div class="auth-input-wrap">
+        <input id="authPasswordInput" class="auth-input" type="password" placeholder="Csapatjelszó..." autocomplete="current-password" required />
+        <button type="button" class="auth-eye" onclick="toggleAuthEye()" title="Jelszó mutatása">👁️</button>
+      </div>
+      <button id="authSubmitBtn" type="submit" class="auth-btn">Belépés</button>
+      <div id="authError" class="auth-error"></div>
+    </form>
+  </div>
+
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v30</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v31</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -598,6 +685,9 @@
       personalStatsByYear: {}
     };
 
+    let isUnlocked = false;
+    let cachedEncryptedPayload = null;
+
     let selectedDate = new Date() < MIN_DATE ? new Date(CURRENT_YEAR, 0, 1) : new Date();
     let calYear = selectedDate.getFullYear();
     let calMonth = selectedDate.getMonth();
@@ -605,6 +695,114 @@
     let weekMonday = getMonday(selectedDate);
     let statsSelectedYear = selectedDate.getFullYear();
     let statsSelectedMonth = selectedDate.getMonth();
+
+    // --- AES-256-GCM Visszafejtés (Web Crypto API) ---
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    async function decryptSchedulePayload(encObj, password) {
+      const salt = b64ToBytes(encObj.salt);
+      const iv = b64ToBytes(encObj.iv);
+      const cipherBytes = b64ToBytes(encObj.data);
+
+      const enc = new TextEncoder();
+      const baseKey = await crypto.subtle.importKey(
+        'raw',
+        enc.encode(password),
+        'PBKDF2',
+        false,
+        ['deriveKey']
+      );
+
+      const aesKey = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt']
+      );
+
+      const plainBuffer = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv },
+        aesKey,
+        cipherBytes
+      );
+
+      const plainText = new TextDecoder().decode(plainBuffer);
+      return JSON.parse(plainText);
+    }
+
+    function showAuthLock(errorMsg = '') {
+      isUnlocked = false;
+      const overlay = document.getElementById('authOverlay');
+      overlay.classList.add('open');
+      document.getElementById('authError').textContent = errorMsg;
+      setTimeout(() => document.getElementById('authPasswordInput')?.focus(), 80);
+    }
+
+    function hideAuthLock() {
+      isUnlocked = true;
+      document.getElementById('authOverlay').classList.remove('open');
+      document.getElementById('authError').textContent = '';
+    }
+
+    window.toggleAuthEye = function() {
+      const inp = document.getElementById('authPasswordInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    };
+
+    function applyDecryptedData(remote) {
+      appData = {
+        updatedAt: remote.updatedAt || null,
+        years: remote.years || [CURRENT_YEAR],
+        cycleStartJan1: remote.cycleStartJan1 || null,
+        cycleStartJan1ByYear: remote.cycleStartJan1ByYear || {},
+        staff: remote.staff || {},
+        schedules: remote.schedules || {},
+        personalStats: remote.personalStats || {},
+        personalStatsByYear: remote.personalStatsByYear || {}
+      };
+      saveLocal();
+      renderAll();
+    }
+
+    window.submitTeamPassword = async function(e) {
+      e.preventDefault();
+      const inp = document.getElementById('authPasswordInput');
+      const btn = document.getElementById('authSubmitBtn');
+      const errEl = document.getElementById('authError');
+      const pass = inp.value.trim();
+      if (!pass) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Ellenőrzés...';
+      errEl.textContent = '';
+
+      try {
+        if (!cachedEncryptedPayload) {
+          const res = await fetch('./beosztas.enc.json?t=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) throw new Error('Nem sikerült letölteni a titkosított fájlt.');
+          cachedEncryptedPayload = await res.json();
+        }
+        const decrypted = await decryptSchedulePayload(cachedEncryptedPayload, pass);
+        localStorage.setItem('muszakTeamPass', pass);
+        inp.value = '';
+        hideAuthLock();
+        applyDecryptedData(decrypted);
+        if (typeof fetchBoardMessages === 'function') {
+          fetchBoardMessages(true);
+        }
+      } catch (err) {
+        errEl.textContent = 'Hibás jelszó! Kérdezd meg a csoportvezetőt.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Belépés';
+      }
+    };
 
     function getCycleForYear(year) {
       const anchorJan1 = Date.UTC(ANCHOR_YEAR, 0, 1);
@@ -1092,31 +1290,40 @@
     }
 
     async function syncFromCloud() {
-      const isGhPages = location.hostname.endsWith('github.io');
-      const endpoints = isGhPages ? ['./beosztas.json'] : ['/api/beosztas', './beosztas.json'];
-      for (const url of endpoints) {
+      const savedPass = localStorage.getItem('muszakTeamPass') || '';
+
+      try {
+        const res = await fetch('./beosztas.enc.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        cachedEncryptedPayload = await res.json();
+
+        if (!savedPass) {
+          showAuthLock();
+          return;
+        }
+
         try {
-          const res = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
-          if (!res.ok) continue;
-          const remote = await res.json();
-          if (remote && !remote.empty && remote.schedules) {
-            if (!appData.updatedAt || remote.updatedAt !== appData.updatedAt) {
-              appData = {
-                updatedAt: remote.updatedAt || null,
-                years: remote.years || [CURRENT_YEAR],
-                cycleStartJan1: remote.cycleStartJan1 || null,
-                cycleStartJan1ByYear: remote.cycleStartJan1ByYear || {},
-                staff: remote.staff || {},
-                schedules: remote.schedules || {},
-                personalStats: remote.personalStats || {},
-                personalStatsByYear: remote.personalStatsByYear || {}
-              };
-              saveLocal();
-              renderAll();
-            }
-            return;
+          const decrypted = await decryptSchedulePayload(cachedEncryptedPayload, savedPass);
+          hideAuthLock();
+          if (!appData.updatedAt || decrypted.updatedAt !== appData.updatedAt) {
+            applyDecryptedData(decrypted);
           }
-        } catch (_) {}
+          if (typeof fetchBoardMessages === 'function') {
+            fetchBoardMessages(true);
+          }
+        } catch (decryptErr) {
+          // Ha megváltozott a jelszó a szerveren, töröljük a régi mentett adatokat és bekérjük az újat
+          localStorage.removeItem('muszakTeamPass');
+          localStorage.removeItem('muszakAppData');
+          showAuthLock('A csapatjelszó megváltozott. Add meg az új jelszót!');
+        }
+      } catch (networkErr) {
+        // Offline mód: ha már egyszer belépett és van helyben mentett adat, engedjük használni
+        if (savedPass && appData && Object.keys(appData.staff || {}).length > 0) {
+          hideAuthLock();
+        } else {
+          showAuthLock('Nincs internetkapcsolat a beosztás letöltéséhez.');
+        }
       }
     }
 
@@ -1441,8 +1648,13 @@
       document.documentElement.setAttribute('data-theme', savedTheme);
       document.getElementById('themeToggle').textContent = savedTheme === 'dark' ? '🌙' : '☀️';
 
+      const savedPass = localStorage.getItem('muszakTeamPass');
       const cached = localStorage.getItem('muszakAppData');
-      if (cached) {
+
+      if (!savedPass) {
+        localStorage.removeItem('muszakAppData');
+        showAuthLock();
+      } else if (cached) {
         try {
           const parsed = JSON.parse(cached);
           appData = {
@@ -1455,8 +1667,10 @@
             personalStats: parsed.personalStats || {},
             personalStatsByYear: parsed.personalStatsByYear || {}
           };
+          isUnlocked = true;
         } catch (_) {}
       }
+
       document.getElementById('syncStamp').textContent = formatSyncTime(appData.updatedAt);
       renderAll();
       syncFromCloud();
@@ -1516,21 +1730,17 @@
     function populateBoardAuthors() {
       const sel = document.getElementById("boardAuthor");
       if (!sel) return;
-      const prev = localStorage.getItem("boardLastAuthor") || sel.value || (typeof appData !== "undefined" && appData.selectedPerson) || "";
-      let names = [];
-      if (typeof appData !== "undefined" && Array.isArray(appData.people) && appData.people.length) {
-        names = appData.people.map(p => typeof p === "string" ? p : p.name).filter(Boolean);
-      } else if (typeof PEOPLE !== "undefined" && Array.isArray(PEOPLE)) {
-        names = PEOPLE.map(p => typeof p === "string" ? p : p.name).filter(Boolean);
-      }
-      if (!names.length) {
-        names = ["Görföl Ákos", "Krizsics Csaba", "Nagy Tamás", "Wittrédi Tamás", "Kátai Dávid", "Nagy Gábor", "Gavlik Zoltán", "Sápi Zsolt", "Rusz Gábor", "Szikra Bálint", "Gáspár Gábor", "Varga Tibor", "Orgyán László", "Peredi Zoltán", "Weizer József", "Balogh Attila", "Kiss Miklós", "Nagy Márk", "Wenhardt Csaba", "Majoros József", "Krammer Tibor", "Rajkovits Ede"];
-      }
+      const prev = localStorage.getItem("boardLastAuthor") || localStorage.getItem("pinnedPerson") || sel.value || "";
+      const names = Object.keys(appData.staff || {})
+        .filter(n => appData.staff[n]?.group !== "Inaktív")
+        .sort((a, b) => a.localeCompare(b, "hu"));
+
       sel.innerHTML = '<option value="">-- Válaszd ki a neved --</option>' +
         names.map(n => `<option value="${escHtml(n)}" ${n === prev ? "selected" : ""}>${escHtml(n)}</option>`).join("");
     }
 
     function openMessageBoard() {
+      if (!isUnlocked) return;
       populateBoardAuthors();
       document.getElementById("boardOverlay").classList.add("open");
       const ids = Object.keys(boardMessages);
@@ -1602,6 +1812,7 @@
     }
 
     async function fetchBoardMessages(autoPopupOnStart) {
+      if (!isUnlocked) return;
       try {
         const res = await fetch(`${FB_DB_URL}/messages.json?t=${Date.now()}`);
         if (!res.ok) return;
@@ -1681,10 +1892,6 @@
         alert("Nem sikerült módosítani az állapotot.");
       }
     }
-
-    window.addEventListener("load", () => {
-      setTimeout(() => fetchBoardMessages(true), 450);
-    });
   </script>
 </body>
 </html>
