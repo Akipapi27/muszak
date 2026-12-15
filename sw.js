@@ -1,4 +1,4 @@
-const CACHE_NAME = 'muszak-cache-v31-gh';
+const CACHE_NAME = 'muszak-cache-v32-gh';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {

@@ -557,7 +557,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v31</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v32</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -986,7 +986,7 @@
             return {
               kind: 'swap',
               shift: rec.act,
-              badge: `Csere (${profile.group})`,
+              badge: 'Csere',
               detail: `Elméleti és tényleges: ${SHIFT_META[rec.act]?.title || rec.act}, de alaprend szerint ${profile.group} (${expected === 'PIH' ? 'Pihenő' : expected}).`
             };
           }
@@ -1000,14 +1000,14 @@
           return {
             kind: 'extra',
             shift: rec.act,
-            badge: `Ledolgozás (${profile.group})`,
+            badge: 'Ledolgozás',
             detail: `Elméleti: ${rec.theo || 'Pihenő'} → Tényleges: ${SHIFT_META[rec.act]?.title || rec.act} (Plusz műszak).`
           };
         }
       }
 
       if (rec.theo && !rec.act) {
-        const label = rec.offType || 'Távollét / Szabadság';
+        const label = rec.offType || 'Szabadság';
         return {
           kind: 'off',
           shift: 'OFF',
