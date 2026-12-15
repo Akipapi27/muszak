@@ -538,7 +538,96 @@
     .board-send { background: var(--accent); color: #0f172a; border: none; border-radius: 9px; padding: 8px 14px; font-weight: 700; font-size: 0.86rem; cursor: pointer; white-space: nowrap; }
     .board-footer-bar { padding: 8px 14px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; }
     .board-dismiss { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 9px; padding: 6px 14px; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
-  </style>
+  
+/* === VIVID & VIDÁM STÍLUS (v34) === */
+.vivid-welcome {
+  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+  color: #ffffff !important;
+  padding: 13px 16px;
+  border-radius: 14px;
+  margin-bottom: 12px;
+  font-weight: 700;
+  font-size: 0.96rem;
+  box-shadow: 0 6px 18px rgba(14, 165, 233, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.vivid-welcome-sub {
+  font-size: 0.84rem;
+  font-weight: 600;
+  background: rgba(15, 23, 42, 0.28);
+  color: #ffffff !important;
+  padding: 4px 10px;
+  border-radius: 999px;
+  align-self: flex-start;
+}
+
+/* Teljes rikító hátterek kártyákra és naptárcellákra */
+.vivid-de, .shift-de, [data-shift="De"], [data-type="De"] {
+  background: #fbbf24 !important;
+  background-color: #fbbf24 !important;
+  color: #0f172a !important;
+  border-color: #d97706 !important;
+}
+.vivid-de *, .shift-de *, [data-shift="De"] *, [data-type="De"] * {
+  color: #0f172a !important;
+}
+
+.vivid-du, .shift-du, [data-shift="Du"], [data-type="Du"] {
+  background: #2563eb !important;
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+}
+.vivid-du *, .shift-du *, [data-shift="Du"] *, [data-type="Du"] * {
+  color: #ffffff !important;
+}
+
+.vivid-ej, .shift-ej, [data-shift="Éj"], [data-type="Éj"] {
+  background: #7c3aed !important;
+  background-color: #7c3aed !important;
+  color: #ffffff !important;
+  border-color: #6d28d9 !important;
+}
+.vivid-ej *, .shift-ej *, [data-shift="Éj"] *, [data-type="Éj"] * {
+  color: #ffffff !important;
+}
+
+.vivid-ut, .shift-ut, [data-shift="Üt"], [data-type="Üt"] {
+  background: #10b981 !important;
+  background-color: #10b981 !important;
+  color: #0f172a !important;
+  border-color: #059669 !important;
+}
+.vivid-ut *, .shift-ut *, [data-shift="Üt"] *, [data-type="Üt"] * {
+  color: #0f172a !important;
+}
+
+.vivid-off, .shift-off, .shift-sz, [data-shift="Sz"], [data-type="Sz"] {
+  background: #ef4444 !important;
+  background-color: #ef4444 !important;
+  color: #ffffff !important;
+  border-color: #dc2626 !important;
+}
+.vivid-off *, .shift-off *, .shift-sz *, [data-shift="Sz"] *, [data-type="Sz"] * {
+  color: #ffffff !important;
+}
+
+/* Elválasztó vonalak és Csere/Ledolgozás kapszulák a rikító alapon */
+.vivid-de > div, .vivid-ut > div {
+  border-color: rgba(15, 23, 42, 0.16) !important;
+}
+.vivid-du > div, .vivid-ej > div, .vivid-off > div {
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+.vivid-badge-pill {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  font-weight: 700 !important;
+}
+</style>
 </head>
 <body>
   <!-- Csapatjelszó Záróképernyő -->
@@ -557,7 +646,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v33</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v34</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -1893,5 +1982,98 @@
       }
     }
   </script>
+
+<script>
+(function() {
+  const SHIFT_META = [
+    { key: "De", match: /Délelőtt|\bDe\b/i, cls: "vivid-de", icon: "☀️", text: "Ma délelőttös vagy ☀️" },
+    { key: "Du", match: /Délután|\bDu\b/i, cls: "vivid-du", icon: "🌤️", text: "Ma délutános vagy 🌤️" },
+    { key: "Éj", match: /Éjszaka|\bÉj\b/i, cls: "vivid-ej", icon: "🌙", text: "Ma éjszakás vagy 🌙" },
+    { key: "Üt", match: /Üzemtechnikus|\bÜt\b/i, cls: "vivid-ut", icon: "🛠️", text: "Ma üzemtechnikus vagy 🛠️" },
+    { key: "Sz", match: /Távol van|Szabadság|Táppénz|\bSz\b|\bTp\b/i, cls: "vivid-off", icon: "🌴", text: "Ma szabadságon / távol vagy 🌴" }
+  ];
+
+  function detectMeta(txt) {
+    if (!txt) return null;
+    for (const m of SHIFT_META) {
+      if (m.match.test(txt)) return m;
+    }
+    return null;
+  }
+
+  function applyVividUI() {
+    // Kártyák és naptárcellák színezése
+    const candidates = document.querySelectorAll(".card, .shift-card, .group-card, .cal-cell, .day-cell, .week-cell, .month-cell, [class*=card], [class*=cell], td");
+    candidates.forEach(el => {
+      if (el.closest("#teamPasswordModal") || el.classList.contains("vivid-welcome")) return;
+      const head = el.querySelector("h2, h3, .card-header, .group-title, .shift-title, .cell-shift, .badge");
+      const targetText = head ? head.textContent : (el.children.length <= 4 ? el.textContent : "");
+      const meta = detectMeta(targetText);
+      if (meta && el.offsetHeight > 24 && el.offsetHeight < 900) {
+        el.classList.remove("vivid-de", "vivid-du", "vivid-ej", "vivid-ut", "vivid-off");
+        el.classList.add(meta.cls);
+        if (head && !head.dataset.iconAdded && !head.textContent.includes(meta.icon)) {
+          head.dataset.iconAdded = "1";
+          head.innerHTML = meta.icon + " " + head.innerHTML;
+        }
+      }
+    });
+
+    // Csere / Ledolgozás kapszulák kiemelése
+    document.querySelectorAll("span, div").forEach(el => {
+      if (el.children.length === 0) {
+        const t = el.textContent.trim();
+        if (t === "Csere" || t === "Ledolgozás" || t === "Szabadság" || t === "Táppénz") {
+          el.classList.add("vivid-badge-pill");
+        }
+      }
+    });
+
+    // Személyes üdvözlő sáv a csillagozott kollégának
+    const favName = localStorage.getItem("muszakFavName") || localStorage.getItem("favEmployee") || localStorage.getItem("selectedEmployee") || "";
+    const host = document.querySelector("#dailyView, .daily-view, main, .container");
+    if (!host) return;
+
+    let banner = document.getElementById("vividWelcomeBanner");
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "vividWelcomeBanner";
+      banner.className = "vivid-welcome";
+      host.prepend(banner);
+    }
+
+    const firstName = favName ? favName.trim().split(/\s+/).pop() : "";
+    let statusLine = "Legyen szép és nyugodt műszakod! ⚡";
+    if (favName) {
+      const allRows = Array.from(document.querySelectorAll(".card, [class*=card]"));
+      const myCard = allRows.find(c => c.textContent.includes(favName));
+      if (myCard) {
+        const m = detectMeta(myCard.textContent);
+        if (m) statusLine = m.text;
+      } else {
+        statusLine = "Ma pihenőnapod van! Élvezd a szabadidőt 🎉";
+      }
+    }
+
+    const now = new Date();
+    const isHoliday = (now.getMonth() === 11 && now.getDate() >= 24 && now.getDate() <= 26) || (now.getMonth() === 0 && now.getDate() === 1);
+    const holidayTag = isHoliday ? " · 🎄 Ünnepi műszakrend" : (now.getDay() === 5 ? " · Péntek van! 🙌" : "");
+
+    banner.innerHTML =
+      "<div>👋 " + (firstName ? "Szia " + firstName + "!" : "Üdv a csapatban!") + holidayTag + "</div>" +
+      "<div class=\"vivid-welcome-sub\">" + statusLine + "</div>";
+  }
+
+  const obs = new MutationObserver(() => {
+    clearTimeout(window.__vividT);
+    window.__vividT = setTimeout(applyVividUI, 40);
+  });
+  window.addEventListener("DOMContentLoaded", () => {
+    applyVividUI();
+    obs.observe(document.body, { childList: true, subtree: true });
+  });
+  setTimeout(applyVividUI, 300);
+})();
+</script>
 </body>
 </html>
