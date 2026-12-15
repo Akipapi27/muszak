@@ -548,7 +548,7 @@
       <div class="auth-title">Műszakbeosztás</div>
       <div class="auth-sub">A beosztás megtekintéséhez add meg a csapatjelszót. A készülék megjegyzi a belépést.</div>
       <div class="auth-input-wrap">
-        <input id="authPasswordInput" class="auth-input" type="password" placeholder="Csapatjelszó..." autocomplete="current-password" required />
+        <input id="authPasswordInput" class="auth-input" type="password" placeholder="Csapatjelszó..." autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required />
         <button type="button" class="auth-eye" onclick="toggleAuthEye()" title="Jelszó mutatása">👁️</button>
       </div>
       <button id="authSubmitBtn" type="submit" class="auth-btn">Belépés</button>
@@ -557,7 +557,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v32</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v33</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -797,7 +797,7 @@
           fetchBoardMessages(true);
         }
       } catch (err) {
-        errEl.textContent = 'Hibás jelszó! Kérdezd meg a csoportvezetőt.';
+        errEl.textContent = 'Hibás jelszó! (' + (err && err.name ? err.name + ': ' + err.message : '') + ')';
       } finally {
         btn.disabled = false;
         btn.textContent = 'Belépés';
