@@ -541,22 +541,34 @@
   
 /* === VIVID & VIDÁM STÍLUS (v34) === */
 .vivid-welcome {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  z-index: 9999;
+  width: min(92vw, 420px);
   background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
   color: #ffffff !important;
   padding: 13px 16px;
-  border-radius: 14px;
-  margin-bottom: 12px;
+  border-radius: 16px;
   font-weight: 700;
-  font-size: 0.96rem;
-  box-shadow: 0 6px 18px rgba(14, 165, 233, 0.28);
+  font-size: 0.95rem;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
   gap: 5px;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.vivid-welcome.vivid-hide {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-16px);
 }
 .vivid-welcome-sub {
   font-size: 0.84rem;
   font-weight: 600;
-  background: rgba(15, 23, 42, 0.28);
+  background: rgba(15, 23, 42, 0.32);
   color: #ffffff !important;
   padding: 4px 10px;
   border-radius: 999px;
@@ -584,13 +596,13 @@
   color: #ffffff !important;
 }
 
-.vivid-ej, .shift-ej, [data-shift="Éj"], [data-type="Éj"] {
+.vivid-ej, .shift-ej, .shift-night, [data-shift="Éj"], [data-shift="Ej"], [data-type="Éj"], [data-type="Ej"], td.vivid-ej, div.vivid-ej {
   background: #7c3aed !important;
   background-color: #7c3aed !important;
   color: #ffffff !important;
   border-color: #6d28d9 !important;
 }
-.vivid-ej *, .shift-ej *, [data-shift="Éj"] *, [data-type="Éj"] * {
+.vivid-ej *, .shift-ej *, .shift-night *, [data-shift="Éj"] *, [data-shift="Ej"] *, [data-type="Éj"] *, [data-type="Ej"] * {
   color: #ffffff !important;
 }
 
@@ -646,7 +658,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v34</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v35</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -2003,13 +2015,13 @@
 
   function applyVividUI() {
     // Kártyák és naptárcellák színezése
-    const candidates = document.querySelectorAll(".card, .shift-card, .group-card, .cal-cell, .day-cell, .week-cell, .month-cell, [class*=card], [class*=cell], td");
+    const candidates = document.querySelectorAll(".card, .shift-card, .group-card, .cal-cell, .day-cell, .week-cell, .month-cell, [class*=card], [class*=cell], [class*=day], [class*=slot], td");
     candidates.forEach(el => {
       if (el.closest("#teamPasswordModal") || el.classList.contains("vivid-welcome")) return;
       const head = el.querySelector("h2, h3, .card-header, .group-title, .shift-title, .cell-shift, .badge");
-      const targetText = head ? head.textContent : (el.children.length <= 4 ? el.textContent : "");
+      const targetText = head ? head.textContent : (el.children.length <= 6 ? el.textContent : "");
       const meta = detectMeta(targetText);
-      if (meta && el.offsetHeight > 24 && el.offsetHeight < 900) {
+      if (meta && el.offsetHeight > 18 && el.offsetHeight < 1200) {
         el.classList.remove("vivid-de", "vivid-du", "vivid-ej", "vivid-ut", "vivid-off");
         el.classList.add(meta.cls);
         if (head && !head.dataset.iconAdded && !head.textContent.includes(meta.icon)) {
@@ -2029,39 +2041,43 @@
       }
     });
 
-    // Személyes üdvözlő sáv a csillagozott kollégának
-    const favName = localStorage.getItem("muszakFavName") || localStorage.getItem("favEmployee") || localStorage.getItem("selectedEmployee") || "";
-    const host = document.querySelector("#dailyView, .daily-view, main, .container");
-    if (!host) return;
+    // Személyes felugró üzenet (3 mp után eltűnik)
+    if (!window.__vividToastShown) {
+      const favName = localStorage.getItem("muszakFavName") || localStorage.getItem("favEmployee") || localStorage.getItem("selectedEmployee") || "";
+      const cards = Array.from(document.querySelectorAll(".card, [class*=card]"));
+      if (cards.length > 0) {
+        window.__vividToastShown = true;
+        const banner = document.createElement("div");
+        banner.id = "vividWelcomeBanner";
+        banner.className = "vivid-welcome";
 
-    let banner = document.getElementById("vividWelcomeBanner");
-    if (!banner) {
-      banner = document.createElement("div");
-      banner.id = "vividWelcomeBanner";
-      banner.className = "vivid-welcome";
-      host.prepend(banner);
-    }
+        const firstName = favName ? favName.trim().split(/\s+/).pop() : "";
+        let statusLine = "Legyen szép és nyugodt műszakod! ⚡";
+        if (favName) {
+          const myCard = cards.find(c => c.textContent.includes(favName));
+          if (myCard) {
+            const m = detectMeta(myCard.textContent);
+            if (m) statusLine = m.text;
+          } else {
+            statusLine = "Ma pihenőnapod van! Élvezd a szabadidőt 🎉";
+          }
+        }
 
-    const firstName = favName ? favName.trim().split(/\s+/).pop() : "";
-    let statusLine = "Legyen szép és nyugodt műszakod! ⚡";
-    if (favName) {
-      const allRows = Array.from(document.querySelectorAll(".card, [class*=card]"));
-      const myCard = allRows.find(c => c.textContent.includes(favName));
-      if (myCard) {
-        const m = detectMeta(myCard.textContent);
-        if (m) statusLine = m.text;
-      } else {
-        statusLine = "Ma pihenőnapod van! Élvezd a szabadidőt 🎉";
+        const now = new Date();
+        const isHoliday = (now.getMonth() === 11 && now.getDate() >= 24 && now.getDate() <= 26) || (now.getMonth() === 0 && now.getDate() === 1);
+        const holidayTag = isHoliday ? " · 🎄 Ünnepi műszakrend" : (now.getDay() === 5 ? " · Péntek van! 🙌" : "");
+
+        banner.innerHTML =
+          "<div>👋 " + (firstName ? "Szia " + firstName + "!" : "Üdv a csapatban!") + holidayTag + "</div>" +
+          "<div class=\"vivid-welcome-sub\">" + statusLine + "</div>";
+        document.body.appendChild(banner);
+
+        setTimeout(() => {
+          banner.classList.add("vivid-hide");
+          setTimeout(() => banner.remove(), 500);
+        }, 3000);
       }
     }
-
-    const now = new Date();
-    const isHoliday = (now.getMonth() === 11 && now.getDate() >= 24 && now.getDate() <= 26) || (now.getMonth() === 0 && now.getDate() === 1);
-    const holidayTag = isHoliday ? " · 🎄 Ünnepi műszakrend" : (now.getDay() === 5 ? " · Péntek van! 🙌" : "");
-
-    banner.innerHTML =
-      "<div>👋 " + (firstName ? "Szia " + firstName + "!" : "Üdv a csapatban!") + holidayTag + "</div>" +
-      "<div class=\"vivid-welcome-sub\">" + statusLine + "</div>";
   }
 
   const obs = new MutationObserver(() => {
