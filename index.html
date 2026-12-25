@@ -658,7 +658,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v36</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v37</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -2036,5 +2036,227 @@
     }
   </script>
 
+
+<style>
+  #historyOpenBtn {
+    position: fixed;
+    top: 10px;
+    right: 12px;
+    z-index: 900;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  }
+  #historyModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: #0f172a;
+    color: #f8fafc;
+    overflow-y: auto;
+    padding: 16px 14px 36px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  #historyModal.open { display: block; }
+  .hist-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .hist-title { font-size: 1.15rem; font-weight: 800; }
+  .hist-close {
+    background: #334155;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .hist-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .hist-arrow {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 8px 16px;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .hist-arrow:disabled { opacity: 0.35; cursor: not-allowed; }
+  .hist-year-badge {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #38bdf8;
+    text-align: center;
+  }
+  .hist-pills {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .hist-pill {
+    flex: 0 0 auto;
+    background: #1e293b;
+    color: #cbd5e1;
+    border: 1px solid #334155;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .hist-pill.active {
+    background: #38bdf8;
+    color: #0f172a;
+    border-color: #38bdf8;
+    font-weight: 800;
+  }
+  .hist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .hist-card {
+    border-radius: 14px;
+    padding: 12px;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.28);
+  }
+  .hist-card h3 {
+    margin: 0 0 8px;
+    font-size: 0.92rem;
+    font-weight: 800;
+    border-bottom: 1px solid rgba(255,255,255,0.25);
+    padding-bottom: 4px;
+  }
+  .hist-card ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    font-weight: 600;
+  }
+  .hist-c0 { background: linear-gradient(135deg, #0284c7, #0369a1); }
+  .hist-c1 { background: linear-gradient(135deg, #16a34a, #15803d); }
+  .hist-c2 { background: linear-gradient(135deg, #d97706, #b45309); }
+  .hist-c3 { background: linear-gradient(135deg, #9333ea, #6b21a8); }
+  .hist-c4 { background: linear-gradient(135deg, #e11d48, #9f1239); }
+</style>
+
+<button id="historyOpenBtn" type="button">📜 Történelem</button>
+
+<div id="historyModal" aria-hidden="true">
+  <div class="hist-head">
+    <div class="hist-title">📜 Műszaktörténet (2016–)</div>
+    <button class="hist-close" id="historyCloseBtn" type="button">✕ Bezár</button>
+  </div>
+  <div class="hist-nav">
+    <button class="hist-arrow" id="histPrevBtn" type="button">◀</button>
+    <div class="hist-year-badge" id="histYearBadge">—</div>
+    <button class="hist-arrow" id="histNextBtn" type="button">▶</button>
+  </div>
+  <div class="hist-pills" id="histPills"></div>
+  <div class="hist-grid" id="histGrid"></div>
+</div>
+
+<script>
+(function() {
+  let histIdx = 0;
+
+  function getHistoryList() {
+    if (typeof appData !== "undefined" && Array.isArray(appData.history) && appData.history.length) {
+      return appData.history;
+    }
+    return [];
+  }
+
+  function renderHistory() {
+    const list = getHistoryList();
+    const badge = document.getElementById("histYearBadge");
+    const pills = document.getElementById("histPills");
+    const grid = document.getElementById("histGrid");
+    const prev = document.getElementById("histPrevBtn");
+    const next = document.getElementById("histNextBtn");
+
+    if (!list.length) {
+      badge.textContent = "Nincs adat";
+      pills.innerHTML = "";
+      grid.innerHTML = "<p style=\"color:#94a3b8;text-align:center;\">Még nincs beolvasott történelem adat a beosztas.json-ban.</p>";
+      prev.disabled = true;
+      next.disabled = true;
+      return;
+    }
+
+    if (histIdx < 0) histIdx = 0;
+    if (histIdx >= list.length) histIdx = list.length - 1;
+
+    const item = list[histIdx];
+    badge.textContent = item.label || item.year;
+    prev.disabled = histIdx === 0;
+    next.disabled = histIdx === list.length - 1;
+
+    pills.innerHTML = list.map((b, i) =>
+      "<button type=\"button\" class=\"hist-pill " + (i === histIdx ? "active" : "") + "\" data-idx=\"" + i + "\">" + (b.label || b.year) + "</button>"
+    ).join("");
+
+    pills.querySelectorAll(".hist-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        histIdx = Number(btn.getAttribute("data-idx"));
+        renderHistory();
+      });
+    });
+
+    const activePill = pills.querySelector(".hist-pill.active");
+    if (activePill) activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+
+    grid.innerHTML = [0,1,2,3,4].map((si) => {
+      const members = (item.shifts && item.shifts[si]) ? item.shifts[si] : [];
+      const li = members.length
+        ? members.map((n) => "<li>" + n + "</li>").join("")
+        : "<li style=\"opacity:0.6;\">—</li>";
+      return "<div class=\"hist-card hist-c" + si + "\"><h3>" + (si + 1) + ". műszak</h3><ul>" + li + "</ul></div>";
+    }).join("");
+  }
+
+  document.getElementById("historyOpenBtn").addEventListener("click", () => {
+    const list = getHistoryList();
+    if (list.length) histIdx = list.length - 1;
+    document.getElementById("historyModal").classList.add("open");
+    renderHistory();
+  });
+
+  document.getElementById("historyCloseBtn").addEventListener("click", () => {
+    document.getElementById("historyModal").classList.remove("open");
+  });
+
+  document.getElementById("histPrevBtn").addEventListener("click", () => {
+    if (histIdx > 0) { histIdx--; renderHistory(); }
+  });
+
+  document.getElementById("histNextBtn").addEventListener("click", () => {
+    const list = getHistoryList();
+    if (histIdx < list.length - 1) { histIdx++; renderHistory(); }
+  });
+})();
+</script>
 </body>
 </html>
