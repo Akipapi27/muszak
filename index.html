@@ -658,7 +658,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v39</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v40</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -783,7 +783,8 @@
       staff: {},
       schedules: {},
       personalStats: {},
-      personalStatsByYear: {}
+      personalStatsByYear: {},
+      history: []
     };
 
     let isUnlocked = false;
@@ -865,7 +866,8 @@
         staff: remote.staff || {},
         schedules: remote.schedules || {},
         personalStats: remote.personalStats || {},
-        personalStatsByYear: remote.personalStatsByYear || {}
+        personalStatsByYear: remote.personalStatsByYear || {},
+        history: Array.isArray(remote.history) ? remote.history : []
       };
       saveLocal();
       renderAll();
