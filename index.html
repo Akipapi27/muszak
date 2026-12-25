@@ -658,7 +658,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v37</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v38</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -2039,10 +2039,9 @@
 
 <style>
   #historyOpenBtn {
-    position: fixed;
-    top: 10px;
-    right: 12px;
-    z-index: 900;
+    margin-left: auto;
+    flex-shrink: 0;
+    align-self: center;
     background: linear-gradient(135deg, #2563eb, #7c3aed);
     color: #fff;
     border: none;
@@ -2235,6 +2234,27 @@
         : "<li style=\"opacity:0.6;\">—</li>";
       return "<div class=\"hist-card hist-c" + si + "\"><h3>" + (si + 1) + ". műszak</h3><ul>" + li + "</ul></div>";
     }).join("");
+  }
+
+  
+  function placeHistoryBtnInYearRow() {
+    const btn = document.getElementById("historyOpenBtn");
+    if (!btn) return;
+    const candidates = Array.from(document.querySelectorAll("button, a, span, div"))
+      .filter((el) => el.id !== "historyOpenBtn" && /^(2026|2027)$/.test((el.textContent || "").trim()));
+    if (!candidates.length) return;
+    const row = candidates[0].parentElement;
+    if (!row || row.contains(btn)) return;
+    row.style.display = "flex";
+    row.style.alignItems = "center";
+    row.style.flexWrap = "wrap";
+    row.style.gap = row.style.gap || "6px";
+    row.appendChild(btn);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", placeHistoryBtnInYearRow);
+  } else {
+    placeHistoryBtnInYearRow();
   }
 
   document.getElementById("historyOpenBtn").addEventListener("click", () => {
