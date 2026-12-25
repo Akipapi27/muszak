@@ -658,7 +658,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v38</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v39</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -2182,8 +2182,11 @@
   let histIdx = 0;
 
   function getHistoryList() {
-    if (typeof appData !== "undefined" && Array.isArray(appData.history) && appData.history.length) {
+    if (typeof appData !== "undefined" && appData && Array.isArray(appData.history) && appData.history.length) {
       return appData.history;
+    }
+    if (window.appData && Array.isArray(window.appData.history) && window.appData.history.length) {
+      return window.appData.history;
     }
     return [];
   }
@@ -2237,24 +2240,45 @@
   }
 
   
-  function placeHistoryBtnInYearRow() {
-    const btn = document.getElementById("historyOpenBtn");
-    if (!btn) return;
+  
+  function ensureHistoryBtnInRow() {
+    let btn = document.getElementById("historyOpenBtn");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = "historyOpenBtn";
+      btn.type = "button";
+      btn.textContent = "📜 Történelem";
+      btn.addEventListener("click", openHistoryModal);
+    }
     const candidates = Array.from(document.querySelectorAll("button, a, span, div"))
       .filter((el) => el.id !== "historyOpenBtn" && /^(2026|2027)$/.test((el.textContent || "").trim()));
     if (!candidates.length) return;
     const row = candidates[0].parentElement;
-    if (!row || row.contains(btn)) return;
-    row.style.display = "flex";
-    row.style.alignItems = "center";
-    row.style.flexWrap = "wrap";
-    row.style.gap = row.style.gap || "6px";
-    row.appendChild(btn);
+    if (!row) return;
+    if (!row.contains(btn)) {
+      row.style.display = "flex";
+      row.style.alignItems = "center";
+      row.style.flexWrap = "wrap";
+      row.style.gap = row.style.gap || "6px";
+      row.appendChild(btn);
+    }
+  }
+  function openHistoryModal() {
+    const list = getHistoryList();
+    if (list.length) histIdx = list.length - 1;
+    document.getElementById("historyModal").classList.add("open");
+    renderHistory();
+  }
+
+  const histObserver = new MutationObserver(() => ensureHistoryBtnInRow());
+  function startHistObserver() {
+    ensureHistoryBtnInRow();
+    histObserver.observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", placeHistoryBtnInYearRow);
+    document.addEventListener("DOMContentLoaded", startHistObserver);
   } else {
-    placeHistoryBtnInYearRow();
+    startHistObserver();
   }
 
   document.getElementById("historyOpenBtn").addEventListener("click", () => {
