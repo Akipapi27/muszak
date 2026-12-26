@@ -721,7 +721,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.50</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.51</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -1132,6 +1132,8 @@
       const lookupDate = (date.getFullYear() === 2026) ? addDays(date, 1) : date;
       const iso = toISO(lookupDate);
       const rec = (appData.schedules[iso] && appData.schedules[iso][name]) || { theo: '', act: '', offType: '' };
+      const noteObj = rec.note || null;
+      const noteSuffix = fmtNoteSuffix(noteObj);
       const isTech = (name === TECH_NAME);
       const profile = isTech
         ? { group: 'Üzemtechnikus', rank: 'Üzemtechnikus' }
@@ -1160,14 +1162,16 @@
             kind: 'normal',
             shift: rec.act,
             badge: '',
-            detail: `Beosztás szerint: ${SHIFT_META[rec.act]?.title || rec.act}.`
+            note: noteObj,
+            detail: `Beosztás szerint: ${SHIFT_META[rec.act]?.title || rec.act}.${noteSuffix}`
           };
         } else {
           return {
             kind: 'extra',
             shift: rec.act,
             badge: 'Ledolgozás',
-            detail: `Elméleti: ${rec.theo || 'Pihenő'} → Tényleges: ${SHIFT_META[rec.act]?.title || rec.act} (Plusz műszak).`
+            note: noteObj,
+            detail: `Elméleti: ${rec.theo || 'Pihenő'} → Tényleges: ${SHIFT_META[rec.act]?.title || rec.act} (Plusz műszak).${noteSuffix}`
           };
         }
       }
@@ -1179,7 +1183,8 @@
           shift: 'OFF',
           offLabel: label,
           badge: label,
-          detail: `Elméleti: ${SHIFT_META[rec.theo]?.title || rec.theo} → Tényleges: ${label}.`
+          note: noteObj,
+          detail: `Elméleti: ${SHIFT_META[rec.theo]?.title || rec.theo} → Tényleges: ${label}.${noteSuffix}`
         };
       }
 
@@ -1187,7 +1192,8 @@
         kind: 'rest',
         shift: 'PIH',
         badge: '',
-        detail: 'Pihenőnap.'
+        note: noteObj,
+        detail: `Pihenőnap.${noteSuffix}`
       };
     }
 
@@ -1197,6 +1203,20 @@
       el.style.display = 'block';
       clearTimeout(el._timer);
       el._timer = setTimeout(() => { el.style.display = 'none'; }, 3200);
+    }
+
+    
+    function fmtNoteSuffix(note) {
+      if (!note || !note.text) return "";
+      const txt = note.author ? (note.author + ": " + note.text) : note.text;
+      return " (" + txt + ")";
+    }
+    function renderNoteChip(note) {
+      if (!note || !note.text) return "";
+      const safe = (s) => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+      return `<div style="text-align:right; font-size:0.72rem; line-height:1.2; padding:3px 7px; border-radius:8px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.3); color:var(--text-main); max-width:140px; word-break:break-word;">`
+        + (note.author ? `<div style="font-weight:700; color:#f59e0b; font-size:0.68rem;">${safe(note.author)}</div>` : "")
+        + `<div>${safe(note.text)}</div></div>`;
     }
 
     function renderDaily() {
@@ -1263,7 +1283,8 @@
                     <div class="person-name">${item.name}</div>
                     <div class="person-rank">${item.name === TECH_NAME ? 'Üzemtechnikus (Állandó reggeles)' : `${item.prof.rank} · ${item.prof.group}`}</div>
                   </div>
-                  <div class="badges">
+                  <div class="badges" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+                    ${renderNoteChip(item.st.note)}
                     ${item.st.kind === 'swap' ? `<span class="badge badge-swap vivid-badge-pill">${item.st.badge}</span>` : ''}
                     ${item.st.kind === 'extra' ? `<span class="badge badge-extra vivid-badge-pill">${item.st.badge}</span>` : ''}
                   </div>
@@ -1290,7 +1311,8 @@
                   <div class="person-name">${item.name}</div>
                   <div class="person-rank">${item.name === TECH_NAME ? 'Üzemtechnikus' : `${item.prof.rank} · ${item.prof.group}`}</div>
                 </div>
-                <div class="badges">
+                <div class="badges" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+                  ${renderNoteChip(item.st.note)}
                   <span class="badge badge-off vivid-badge-pill">${item.st.offLabel}</span>
                 </div>
               </div>
