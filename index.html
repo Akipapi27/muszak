@@ -658,7 +658,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v40</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v41</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -2204,7 +2204,7 @@
     if (!list.length) {
       badge.textContent = "Nincs adat";
       pills.innerHTML = "";
-      grid.innerHTML = "<p style=\"color:#94a3b8;text-align:center;\">Még nincs beolvasott történelem adat a beosztas.json-ban.</p>";
+      const info = (typeof appData !== "undefined" && appData) ? ("updatedAt: " + (appData.updatedAt || "?") + ", history db: " + (Array.isArray(appData.history) ? appData.history.length : "nincs")) : "appData HIÁNYZIK"; grid.innerHTML = "<p style=\"color:#94a3b8;text-align:center;\">Még nincs adat (" + info + ")</p>";
       prev.disabled = true;
       next.disabled = true;
       return;
