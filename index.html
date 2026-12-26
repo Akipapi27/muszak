@@ -658,7 +658,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v42</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v43</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -2245,27 +2245,38 @@
   
   
   function ensureHistoryBtnInRow() {
-    let btn = document.getElementById("historyOpenBtn");
-    if (!btn) {
-      btn = document.createElement("button");
-      btn.id = "historyOpenBtn";
-      btn.type = "button";
-      btn.textContent = "📜 Történelem";
-      btn.addEventListener("click", openHistoryModal);
-    }
     const candidates = Array.from(document.querySelectorAll("button, a, span, div"))
-      .filter((el) => el.id !== "historyOpenBtn" && /^(2026|2027)$/.test((el.textContent || "").trim()));
+      .filter((el) => !el.classList.contains("history-open-btn") && el.id !== "historyOpenBtn" && /^(2026|2027)$/.test((el.textContent || "").trim()));
     if (!candidates.length) return;
-    const row = candidates[0].parentElement;
-    if (!row) return;
-    if (!row.contains(btn)) {
+
+    const rows = new Set();
+    candidates.forEach((el) => {
+      if (el.parentElement && !el.closest("#historyModal")) {
+        rows.add(el.parentElement);
+      }
+    });
+
+    rows.forEach((row) => {
+      if (row.querySelector(".history-open-btn")) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "history-open-btn";
+      btn.textContent = "📜 Történelem";
+      btn.style.cssText = "margin-left:auto;flex-shrink:0;align-self:center;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border:none;border-radius:999px;padding:6px 12px;font-size:0.78rem;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.35);";
+      btn.addEventListener("click", openHistoryModal);
+
       row.style.display = "flex";
       row.style.alignItems = "center";
       row.style.flexWrap = "wrap";
       row.style.gap = row.style.gap || "6px";
       row.appendChild(btn);
-    }
+    });
+
+    // Az eredeti, különálló #historyOpenBtn eltüntetése, ha a sorokban már ott vannak
+    const orig = document.getElementById("historyOpenBtn");
+    if (orig && rows.size > 0) orig.style.display = "none";
   }
+  
   function openHistoryModal() {
     const list = getHistoryList();
     if (list.length) histIdx = list.length - 1;
