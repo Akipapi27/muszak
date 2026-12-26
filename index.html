@@ -721,7 +721,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.53</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.54</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -2407,6 +2407,9 @@
   
 
 
+  
+
+
   <script>
     (function () {
       const MODE_KEY = "muszak_theme_mode";   // "auto" | "manual"
@@ -2440,6 +2443,11 @@
         return { sunrise: calc(true), sunset: calc(false) };
       }
 
+      function fmtHM(d) {
+        if (!d) return "--:--";
+        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      }
+
       function getAutoTheme() {
         const now = new Date();
         const { sunrise, sunset } = getSunTimes(now);
@@ -2470,7 +2478,6 @@
         }
       }
 
-      // Induláskor egyből beállítja
       initTheme();
 
       document.addEventListener("DOMContentLoaded", () => {
@@ -2478,14 +2485,13 @@
         if (!btn) return;
         applyTheme(document.documentElement.getAttribute("data-theme") || getAutoTheme());
 
-        // Buborék (popover) létrehozása
         const menu = document.createElement("div");
         menu.id = "themeModeMenu";
         menu.style.cssText = [
           "position:fixed",
           "z-index:9999",
           "display:none",
-          "min-width:190px",
+          "min-width:205px",
           "padding:6px",
           "border-radius:12px",
           "background:var(--surface)",
@@ -2497,8 +2503,12 @@
 
         const renderMenu = () => {
           const mode = getMode();
+          const { sunrise, sunset } = getSunTimes(new Date());
+          const sunLine = "🌅 " + fmtHM(sunrise) + "  ·  🌇 " + fmtHM(sunset);
+
           menu.innerHTML =
-            "<div style=\"font-size:0.72rem; color:var(--text-muted); padding:4px 8px 6px; font-weight:600;\">Témaváltás módja</div>" +
+            "<div style=\"font-size:0.72rem; color:var(--text-muted); padding:4px 8px 2px; font-weight:600;\">Témaváltás módja</div>" +
+            "<div style=\"font-size:0.72rem; color:var(--text-muted); padding:0 8px 6px; border-bottom:1px solid var(--surface-2); margin-bottom:4px;\">Ma: " + sunLine + "</div>" +
             "<button type=\"button\" data-mode=\"auto\" style=\"width:100%; text-align:left; background:" + (mode === "auto" ? "var(--surface-2)" : "transparent") + "; color:var(--text); border:none; border-radius:8px; padding:8px 10px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; font-size:0.85rem;\">" +
               "<span>🌅 Automata</span><span>" + (mode === "auto" ? "✓" : "") + "</span>" +
             "</button>" +
@@ -2512,7 +2522,7 @@
               localStorage.setItem(MODE_KEY, chosen);
               if (chosen === "auto") {
                 applyTheme(getAutoTheme());
-                if (typeof showToast === "function") showToast("Téma: Automata (napfelkelte/napnyugta)");
+                if (typeof showToast === "function") showToast("Téma: Automata (" + sunLine + ")");
               } else {
                 const cur = document.documentElement.getAttribute("data-theme") || "dark";
                 localStorage.setItem(MANUAL_KEY, cur);
@@ -2528,7 +2538,7 @@
           renderMenu();
           const r = btn.getBoundingClientRect();
           menu.style.display = "block";
-          const mw = menu.offsetWidth || 190;
+          const mw = menu.offsetWidth || 205;
           const left = Math.max(8, Math.min(window.innerWidth - mw - 8, r.right - mw));
           menu.style.top = (r.bottom + 8) + "px";
           menu.style.left = left + "px";
@@ -2536,14 +2546,12 @@
 
         document.body.appendChild(menu);
 
-        // Kattintás máshova bezárja a buborékot
         document.addEventListener("click", (e) => {
           if (menu.style.display === "block" && !menu.contains(e.target) && e.target !== btn) {
             menu.style.display = "none";
           }
         });
 
-        // Hosszú nyomás (egér + érintés) kezelése
         let pressTimer = null;
         let longPressed = false;
 
@@ -2569,7 +2577,6 @@
         btn.addEventListener("mouseleave", cancelPress);
         btn.addEventListener("contextmenu", (e) => e.preventDefault());
 
-        // Rövid kattintás / érintés
         btn.addEventListener("click", (e) => {
           e.stopImmediatePropagation();
           if (longPressed) {
