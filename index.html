@@ -640,32 +640,62 @@
   font-weight: 700 !important;
 }
 
-    .note-chip {
-      text-align: right;
-      font-size: 0.68rem;
-      line-height: 1.25;
-      padding: 3px 7px;
-      border-radius: 7px;
-      background: rgba(245, 158, 11, 0.13);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      color: var(--text);
-      max-width: 135px;
-      word-break: break-word;
-    }
-    .note-chip-author {
-      font-weight: 700;
-      font-size: 0.64rem;
+  
+    .note-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 2px solid #f59e0b;
+      background: #fef3c7;
       color: #b45309;
+      font-size: 0.9rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.4);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
-    [data-theme="dark"] .note-chip-author {
+    .note-icon-btn:active {
+      transform: scale(0.92);
+    }
+    [data-theme="dark"] .note-icon-btn {
+      background: #f59e0b;
+      border-color: #fde68a;
+      color: #0f172a;
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.55);
+    }
+    .note-popover {
+      position: fixed;
+      z-index: 10000;
+      max-width: min(290px, calc(100vw - 24px));
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 2px solid #f59e0b;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      font-size: 0.85rem;
+      line-height: 1.35;
+      word-break: break-word;
+      display: none;
+    }
+    [data-theme="light"] .note-popover {
+      background: #fffbeb;
+      color: #0f172a;
+      border-color: #d97706;
+      box-shadow: 0 12px 28px rgba(180, 83, 9, 0.25);
+    }
+    .note-popover-author {
+      font-weight: 800;
+      font-size: 0.78rem;
       color: #fbbf24;
+      margin-bottom: 3px;
     }
-    @media (max-width: 480px) {
-      .note-chip {
-        max-width: 120px;
-        font-size: 0.65rem;
-        padding: 2px 6px;
-      }
+    [data-theme="light"] .note-popover-author {
+      color: #b45309;
     }
 
   </style>
@@ -750,7 +780,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.55</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.56</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -1242,10 +1272,8 @@
     }
     function renderNoteChip(note) {
       if (!note || !note.text) return "";
-      const safe = (s) => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-      return `<div class="note-chip">`
-        + (note.author ? `<div class="note-chip-author">${safe(note.author)}</div>` : "")
-        + `<div>${safe(note.text)}</div></div>`;
+      const esc = (s) => String(s || "").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+      return `<button type="button" class="note-icon-btn" title="Megjegyzés megtekintése" data-note-author="${esc(note.author)}" data-note-text="${esc(note.text)}" onclick="toggleNotePopover(event, this)">💬</button>`;
     }
 
     function renderDaily() {
@@ -2620,6 +2648,69 @@
           }
           applyTheme(next);
         }, true);
+      });
+    })();
+  </script>
+
+
+  <script>
+    (function () {
+      let pop = null;
+      let activeBtn = null;
+
+      function ensurePop() {
+        if (!pop) {
+          pop = document.createElement("div");
+          pop.className = "note-popover";
+          pop.id = "notePopover";
+          document.body.appendChild(pop);
+        }
+        return pop;
+      }
+
+      window.toggleNotePopover = function (e, btn) {
+        if (e) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+        const el = ensurePop();
+        if (activeBtn === btn && el.style.display === "block") {
+          el.style.display = "none";
+          activeBtn = null;
+          return;
+        }
+        activeBtn = btn;
+        const author = btn.getAttribute("data-note-author") || "";
+        const text = btn.getAttribute("data-note-text") || "";
+        el.innerHTML = "";
+        if (author) {
+          const a = document.createElement("div");
+          a.className = "note-popover-author";
+          a.textContent = "💬 " + author;
+          el.appendChild(a);
+        }
+        const t = document.createElement("div");
+        t.textContent = text;
+        el.appendChild(t);
+
+        el.style.display = "block";
+        const r = btn.getBoundingClientRect();
+        const pw = el.offsetWidth || 220;
+        const ph = el.offsetHeight || 70;
+        const left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.right - pw));
+        let top = r.bottom + 8;
+        if (top + ph > window.innerHeight - 12) {
+          top = Math.max(12, r.top - ph - 8);
+        }
+        el.style.left = left + "px";
+        el.style.top = top + "px";
+      };
+
+      document.addEventListener("click", (e) => {
+        if (pop && pop.style.display === "block" && !pop.contains(e.target) && !e.target.closest(".note-icon-btn")) {
+          pop.style.display = "none";
+          activeBtn = null;
+        }
       });
     })();
   </script>
