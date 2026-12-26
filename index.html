@@ -658,7 +658,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v41</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v42</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -1809,7 +1809,8 @@
             staff: parsed.staff || {},
             schedules: parsed.schedules || {},
             personalStats: parsed.personalStats || {},
-            personalStatsByYear: parsed.personalStatsByYear || {}
+            personalStatsByYear: parsed.personalStatsByYear || {},
+            history: Array.isArray(parsed.history) ? parsed.history : []
           };
           isUnlocked = true;
         } catch (_) {}
