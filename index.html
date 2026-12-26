@@ -642,6 +642,61 @@
 </style>
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    const PUSH_WORKER_URL = "https://muszak-push.akipapi.workers.dev";
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: "494182ea-af65-4beb-928f-a863df5eaa24",
+        serviceWorkerParam: { scope: "./" },
+        serviceWorkerPath: "sw.js",
+        notifyButton: { enable: false },
+      });
+      if (typeof updatePushToggleBtn === "function") updatePushToggleBtn();
+      OneSignal.User.PushSubscription.addEventListener("change", () => {
+        if (typeof updatePushToggleBtn === "function") updatePushToggleBtn();
+      });
+    });
+
+    function updatePushToggleBtn() {
+      const btn = document.getElementById("pushToggleBtn");
+      if (!btn || !window.OneSignal) return;
+      const optedIn = !!(OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn);
+      btn.textContent = optedIn ? "🔔 Push BE" : "🔕 Push KI";
+      btn.title = optedIn ? "Értesítések kikapcsolása" : "Értesítések bekapcsolása";
+      btn.style.borderColor = optedIn ? "var(--ut-color)" : "var(--border)";
+      btn.style.color = optedIn ? "var(--ut-color)" : "var(--text-muted)";
+    }
+
+    async function togglePushNotifications() {
+      if (!window.OneSignal) {
+        alert("Az értesítési modul még töltődik, próbáld meg pár másodperc múlva!");
+        return;
+      }
+      try {
+        const optedIn = !!(OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn);
+        if (optedIn) {
+          await OneSignal.User.PushSubscription.optOut();
+        } else {
+          await OneSignal.Notifications.requestPermission();
+          await OneSignal.User.PushSubscription.optIn();
+        }
+        updatePushToggleBtn();
+      } catch (e) {
+        alert("Nem sikerült módosítani az értesítéseket: " + (e.message || e));
+      }
+    }
+
+    function sendPushNotification(author, text, isReply) {
+      fetch(PUSH_WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ author, text, isReply: !!isReply })
+      }).catch((e) => console.warn("Push küldési hiba:", e));
+    }
+  </script>
 </head>
 <body>
   <!-- Csapatjelszó Záróképernyő -->
@@ -660,7 +715,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.47</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.48</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -1832,7 +1887,7 @@
   <div id="boardOverlay" class="board-overlay" onclick="if(event.target===this) closeMessageBoard()">
     <div class="board-modal">
       <div class="board-header">
-        <span>💬 Műszakcsere & Üzenőfal</span>
+        <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">💬 Műszakcsere & Üzenőfal <button id="pushToggleBtn" type="button" onclick="togglePushNotifications()" style="background:transparent;border:1px solid var(--border);color:var(--text-muted);border-radius:999px;padding:3px 9px;font-size:0.74rem;font-weight:700;cursor:pointer;">🔔 Push</button></span>
         <button type="button" class="board-close" onclick="closeMessageBoard()" aria-label="Bezárás">&times;</button>
       </div>
       <div id="boardList" class="board-list">
@@ -1997,6 +2052,7 @@
         });
         if (!res.ok) throw new Error("HTTP " + res.status);
         textEl.value = "";
+        sendPushNotification(author, text, false);
         await fetchBoardMessages(false);
         const ids = Object.keys(boardMessages);
         if (ids.length) localStorage.setItem("boardLastSeenTs", String(Date.now()));
@@ -2021,6 +2077,7 @@
           body: JSON.stringify({ author, text, ts: Date.now() })
         });
         if (!res.ok) throw new Error("HTTP " + res.status);
+        sendPushNotification(author, text, true);
         await fetchBoardMessages(false);
       } catch (e) {
         alert("Nem sikerült elküldeni a választ.");

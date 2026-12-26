@@ -1,4 +1,5 @@
-const CACHE_NAME = 'muszak-cache-v2.47-gh';
+importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
+const CACHE_NAME = 'muszak-cache-v2.48-gh';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {
