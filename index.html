@@ -721,7 +721,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.52</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.53</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -2404,8 +2404,14 @@
 })();
 </script>
 
+  
+
+
   <script>
     (function () {
+      const MODE_KEY = "muszak_theme_mode";   // "auto" | "manual"
+      const MANUAL_KEY = "muszak_theme_val";  // "dark" | "light"
+
       // Csillagászati napfelkelte / napnyugta számítás (Komló/Pécs: 46.19 É, 18.26 K)
       function getSunTimes(date, lat = 46.19, lng = 18.26) {
         const rad = Math.PI / 180;
@@ -2423,8 +2429,7 @@
           const sinDec = 0.39782 * Math.sin(L * rad);
           const cosDec = Math.cos(Math.asin(sinDec));
           const cosH = (Math.cos(90.833 * rad) - sinDec * Math.sin(lat * rad)) / (cosDec * Math.cos(lat * rad));
-          if (cosH > 1) return null; // mindig éjszaka
-          if (cosH < -1) return null; // mindig nappal
+          if (cosH > 1 || cosH < -1) return null;
           let H = (isSunrise ? 360 - Math.acos(cosH) / rad : Math.acos(cosH) / rad) / 15;
           let T = H + RA - 0.06571 * t - 6.622;
           let UT = ((T - lng / 15) % 24 + 24) % 24;
@@ -2435,34 +2440,149 @@
         return { sunrise: calc(true), sunset: calc(false) };
       }
 
-      function applyThemeBySun() {
+      function getAutoTheme() {
         const now = new Date();
         const { sunrise, sunset } = getSunTimes(now);
         const isDay = sunrise && sunset ? (now >= sunrise && now < sunset) : (now.getHours() >= 7 && now.getHours() < 19);
-        const theme = isDay ? "light" : "dark";
-        document.documentElement.setAttribute("data-theme", theme);
-        const btn = document.getElementById("themeToggle");
-        if (btn) btn.textContent = theme === "dark" ? "☀️" : "🌙";
+        return isDay ? "light" : "dark";
       }
 
-      // Induláskor beállítja a helyi idő és napállás szerint
-      applyThemeBySun();
+      function getMode() {
+        return localStorage.getItem(MODE_KEY) === "manual" ? "manual" : "auto";
+      }
 
-      // Kézi gomb felülbírálása csak a jelenlegi munkamenetre (nem menti el fixre)
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("themeToggle");
+        if (btn) {
+          const modeLabel = getMode() === "auto" ? "Automata (napállás)" : "Kézi";
+          btn.textContent = theme === "dark" ? "☀️" : "🌙";
+          btn.title = "Téma váltása — tartsd nyomva a módhoz (" + modeLabel + ")";
+        }
+      }
+
+      function initTheme() {
+        if (getMode() === "manual") {
+          const saved = localStorage.getItem(MANUAL_KEY);
+          applyTheme(saved === "light" || saved === "dark" ? saved : getAutoTheme());
+        } else {
+          applyTheme(getAutoTheme());
+        }
+      }
+
+      // Induláskor egyből beállítja
+      initTheme();
+
       document.addEventListener("DOMContentLoaded", () => {
         const btn = document.getElementById("themeToggle");
         if (!btn) return;
-        const syncIcon = () => {
-          const cur = document.documentElement.getAttribute("data-theme") || "dark";
-          btn.textContent = cur === "dark" ? "☀️" : "🌙";
+        applyTheme(document.documentElement.getAttribute("data-theme") || getAutoTheme());
+
+        // Buborék (popover) létrehozása
+        const menu = document.createElement("div");
+        menu.id = "themeModeMenu";
+        menu.style.cssText = [
+          "position:fixed",
+          "z-index:9999",
+          "display:none",
+          "min-width:190px",
+          "padding:6px",
+          "border-radius:12px",
+          "background:var(--surface)",
+          "color:var(--text)",
+          "border:1px solid var(--surface-2)",
+          "box-shadow:0 10px 28px rgba(0,0,0,0.35)",
+          "font-size:0.86rem"
+        ].join(";");
+
+        const renderMenu = () => {
+          const mode = getMode();
+          menu.innerHTML =
+            "<div style=\"font-size:0.72rem; color:var(--text-muted); padding:4px 8px 6px; font-weight:600;\">Témaváltás módja</div>" +
+            "<button type=\"button\" data-mode=\"auto\" style=\"width:100%; text-align:left; background:" + (mode === "auto" ? "var(--surface-2)" : "transparent") + "; color:var(--text); border:none; border-radius:8px; padding:8px 10px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; font-size:0.85rem;\">" +
+              "<span>🌅 Automata</span><span>" + (mode === "auto" ? "✓" : "") + "</span>" +
+            "</button>" +
+            "<button type=\"button\" data-mode=\"manual\" style=\"width:100%; text-align:left; background:" + (mode === "manual" ? "var(--surface-2)" : "transparent") + "; color:var(--text); border:none; border-radius:8px; padding:8px 10px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; font-size:0.85rem; margin-top:2px;\">" +
+              "<span>🖐 Kézi (fix)</span><span>" + (mode === "manual" ? "✓" : "") + "</span>" +
+            "</button>";
+          menu.querySelectorAll("button").forEach((b) => {
+            b.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              const chosen = b.getAttribute("data-mode");
+              localStorage.setItem(MODE_KEY, chosen);
+              if (chosen === "auto") {
+                applyTheme(getAutoTheme());
+                if (typeof showToast === "function") showToast("Téma: Automata (napfelkelte/napnyugta)");
+              } else {
+                const cur = document.documentElement.getAttribute("data-theme") || "dark";
+                localStorage.setItem(MANUAL_KEY, cur);
+                applyTheme(cur);
+                if (typeof showToast === "function") showToast("Téma: Kézi (megjegyzi a választást)");
+              }
+              menu.style.display = "none";
+            });
+          });
         };
-        syncIcon();
+
+        const openMenu = () => {
+          renderMenu();
+          const r = btn.getBoundingClientRect();
+          menu.style.display = "block";
+          const mw = menu.offsetWidth || 190;
+          const left = Math.max(8, Math.min(window.innerWidth - mw - 8, r.right - mw));
+          menu.style.top = (r.bottom + 8) + "px";
+          menu.style.left = left + "px";
+        };
+
+        document.body.appendChild(menu);
+
+        // Kattintás máshova bezárja a buborékot
+        document.addEventListener("click", (e) => {
+          if (menu.style.display === "block" && !menu.contains(e.target) && e.target !== btn) {
+            menu.style.display = "none";
+          }
+        });
+
+        // Hosszú nyomás (egér + érintés) kezelése
+        let pressTimer = null;
+        let longPressed = false;
+
+        const startPress = () => {
+          longPressed = false;
+          clearTimeout(pressTimer);
+          pressTimer = setTimeout(() => {
+            longPressed = true;
+            if (navigator.vibrate) navigator.vibrate(25);
+            openMenu();
+          }, 550);
+        };
+        const cancelPress = () => {
+          clearTimeout(pressTimer);
+        };
+
+        btn.addEventListener("touchstart", startPress, { passive: true });
+        btn.addEventListener("touchend", cancelPress);
+        btn.addEventListener("touchmove", cancelPress);
+        btn.addEventListener("touchcancel", cancelPress);
+        btn.addEventListener("mousedown", startPress);
+        btn.addEventListener("mouseup", cancelPress);
+        btn.addEventListener("mouseleave", cancelPress);
+        btn.addEventListener("contextmenu", (e) => e.preventDefault());
+
+        // Rövid kattintás / érintés
         btn.addEventListener("click", (e) => {
           e.stopImmediatePropagation();
+          if (longPressed) {
+            longPressed = false;
+            return;
+          }
+          menu.style.display = "none";
           const cur = document.documentElement.getAttribute("data-theme") || "dark";
           const next = cur === "dark" ? "light" : "dark";
-          document.documentElement.setAttribute("data-theme", next);
-          syncIcon();
+          if (getMode() === "manual") {
+            localStorage.setItem(MANUAL_KEY, next);
+          }
+          applyTheme(next);
         }, true);
       });
     })();
