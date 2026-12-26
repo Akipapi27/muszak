@@ -1,6 +1,11 @@
+# Helyi szkriptek, nyers adatok, mentések (ne kerüljenek GitHubra)
+frissit.mjs
+excel2json.mjs
+history.json
 beosztas.json
-.DS_Store
-**/.DS_Store
+index.html.bak
+m_szakbeoszt_s_pwa_parancsgy_jtem_ny.txt
+package.json
+package-lock.json
 node_modules/
-.jelszo
-.netlify/
+.DS_Store
