@@ -664,7 +664,7 @@
       const btn = document.getElementById("pushToggleBtn");
       if (!btn || !window.OneSignal) return;
       const optedIn = !!(OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn);
-      btn.textContent = optedIn ? "🔔 Push BE" : "🔕 Push KI";
+      btn.textContent = optedIn ? "🔔 Push Bekapcsolva" : "🔕 Push Kikapcsolva";
       btn.title = optedIn ? "Értesítések kikapcsolása" : "Értesítések bekapcsolása";
       btn.style.borderColor = optedIn ? "var(--ut-color)" : "var(--border)";
       btn.style.color = optedIn ? "var(--ut-color)" : "var(--text-muted)";
@@ -715,7 +715,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.48</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.49</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
