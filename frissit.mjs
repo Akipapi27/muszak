@@ -5,6 +5,27 @@ import crypto from 'node:crypto';
 import readline from 'node:readline';
 import { execSync } from 'node:child_process';
 
+// AUTO_UPDATED_AT_FIX: minden futáskor frissíti az updatedAt-et és beemeli a fix history.json-t
+try {
+  const _fs = typeof fs !== "undefined" ? fs : null;
+  if (_fs) {
+    const _jsonPath = (typeof jsonPath !== "undefined") ? jsonPath : (process.env.HOME + "/Downloads/beosztas.json");
+    if (_fs.existsSync(_jsonPath)) {
+      const _d = JSON.parse(_fs.readFileSync(_jsonPath, "utf8"));
+      const _histPath = process.env.HOME + "/Desktop/muszak-pwa/history.json";
+      if (_fs.existsSync(_histPath)) {
+        _d.history = JSON.parse(_fs.readFileSync(_histPath, "utf8"));
+      }
+      _d.updatedAt = new Date().toISOString();
+      _fs.writeFileSync(_jsonPath, JSON.stringify(_d), "utf8");
+      console.log("🕒 updatedAt automatikusan frissítve:", _d.updatedAt);
+    }
+  }
+} catch (e) {
+  console.warn("⚠️ Nem sikerült automatikusan frissíteni az updatedAt-et:", e.message);
+}
+
+
 const FORRAS_FAJL = path.join(os.homedir(), 'Downloads', 'beosztas.json');
 const CEL_FAJL = path.resolve('beosztas.enc.json');
 const JELSZO_FAJL = path.resolve('.jelszo');
