@@ -722,6 +722,12 @@
       transform: scale(0.92);
     }
 
+  
+    .vivid-off.rest-off {
+      outline: 2px dashed #f59e0b;
+      outline-offset: -2px;
+    }
+
   </style>
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -804,7 +810,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.58</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.59</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -1259,6 +1265,19 @@
         }
       }
 
+      if (!rec.theo && !rec.act && rec.offType) {
+        const label = rec.offType;
+        return {
+          kind: "off",
+          shift: "OFF",
+          isRestOff: true,
+          offLabel: label,
+          badge: label + " (P)",
+          note: noteObj,
+          detail: `Elméleti: Pihenő → ${label} (Szabadnapra kiírva).${noteSuffix}`
+        };
+      }
+
       if (rec.theo && !rec.act) {
         const label = rec.offType || 'Szabadság';
         return {
@@ -1462,8 +1481,8 @@
           code = SHIFT_META[st.shift].code;
           vividCls = SHIFT_META[st.shift].cls;
         } else if (st.shift === "OFF") {
-          code = st.offLabel.startsWith("Táppénz") ? "Tp" : "Sz";
-          vividCls = "vivid-off";
+          code = (st.offLabel.startsWith("Táppénz") ? "Tp" : "Sz") + (st.isRestOff ? "*" : "");
+          vividCls = st.isRestOff ? "vivid-off rest-off" : "vivid-off";
         }
 
         if (st.kind === "swap") dotColor = "#3b82f6";
@@ -1729,8 +1748,8 @@
                   code = SHIFT_META[st.shift].code;
                   vividCls = SHIFT_META[st.shift].cls;
                 } else if (st.shift === "OFF") {
-                  code = st.offLabel.startsWith("Táppénz") ? "Tp" : "Sz";
-                  vividCls = "vivid-off";
+                  code = (st.offLabel.startsWith("Táppénz") ? "Tp" : "Sz") + (st.isRestOff ? "*" : "");
+                  vividCls = st.isRestOff ? "vivid-off rest-off" : "vivid-off";
                 }
 
                 if (st.kind === "swap") ring = "swap-ring";
