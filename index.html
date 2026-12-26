@@ -648,16 +648,22 @@
     const PUSH_WORKER_URL = "https://muszak-push.akipapi.workers.dev";
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({
+      try {
+        await OneSignal.init({
         appId: "494182ea-af65-4beb-928f-a863df5eaa24",
-        serviceWorkerParam: { scope: "./" },
-        serviceWorkerPath: "sw.js",
+        serviceWorkerParam: { scope: "/muszak/" },
+        serviceWorkerPath: "/muszak/sw.js",
         notifyButton: { enable: false },
       });
       if (typeof updatePushToggleBtn === "function") updatePushToggleBtn();
       OneSignal.User.PushSubscription.addEventListener("change", () => {
         if (typeof updatePushToggleBtn === "function") updatePushToggleBtn();
       });
+      } catch (err) {
+        console.error("OneSignal init hiba:", err);
+        const btn = document.getElementById("pushToggleBtn");
+        if (btn) btn.textContent = "⚠️ Push hiba";
+      }
     });
 
     function updatePushToggleBtn() {
@@ -715,7 +721,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.49</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.50</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
