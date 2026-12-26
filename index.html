@@ -721,7 +721,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.51</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.52</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -2403,5 +2403,70 @@
   });
 })();
 </script>
+
+  <script>
+    (function () {
+      // Csillagászati napfelkelte / napnyugta számítás (Komló/Pécs: 46.19 É, 18.26 K)
+      function getSunTimes(date, lat = 46.19, lng = 18.26) {
+        const rad = Math.PI / 180;
+        const start = new Date(date.getFullYear(), 0, 0);
+        const dayOfYear = Math.floor((date - start) / 86400000);
+        const calc = (isSunrise) => {
+          const t = dayOfYear + ((isSunrise ? 6 : 18) - lng / 15) / 24;
+          const M = 0.9856 * t - 3.289;
+          let L = M + 1.916 * Math.sin(M * rad) + 0.020 * Math.sin(2 * M * rad) + 282.634;
+          L = ((L % 360) + 360) % 360;
+          let RA = Math.atan(0.91764 * Math.tan(L * rad)) / rad;
+          RA = ((RA % 360) + 360) % 360;
+          RA += Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90;
+          RA /= 15;
+          const sinDec = 0.39782 * Math.sin(L * rad);
+          const cosDec = Math.cos(Math.asin(sinDec));
+          const cosH = (Math.cos(90.833 * rad) - sinDec * Math.sin(lat * rad)) / (cosDec * Math.cos(lat * rad));
+          if (cosH > 1) return null; // mindig éjszaka
+          if (cosH < -1) return null; // mindig nappal
+          let H = (isSunrise ? 360 - Math.acos(cosH) / rad : Math.acos(cosH) / rad) / 15;
+          let T = H + RA - 0.06571 * t - 6.622;
+          let UT = ((T - lng / 15) % 24 + 24) % 24;
+          const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0));
+          d.setUTCMinutes(Math.round(UT * 60));
+          return d;
+        };
+        return { sunrise: calc(true), sunset: calc(false) };
+      }
+
+      function applyThemeBySun() {
+        const now = new Date();
+        const { sunrise, sunset } = getSunTimes(now);
+        const isDay = sunrise && sunset ? (now >= sunrise && now < sunset) : (now.getHours() >= 7 && now.getHours() < 19);
+        const theme = isDay ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("themeToggle");
+        if (btn) btn.textContent = theme === "dark" ? "☀️" : "🌙";
+      }
+
+      // Induláskor beállítja a helyi idő és napállás szerint
+      applyThemeBySun();
+
+      // Kézi gomb felülbírálása csak a jelenlegi munkamenetre (nem menti el fixre)
+      document.addEventListener("DOMContentLoaded", () => {
+        const btn = document.getElementById("themeToggle");
+        if (!btn) return;
+        const syncIcon = () => {
+          const cur = document.documentElement.getAttribute("data-theme") || "dark";
+          btn.textContent = cur === "dark" ? "☀️" : "🌙";
+        };
+        syncIcon();
+        btn.addEventListener("click", (e) => {
+          e.stopImmediatePropagation();
+          const cur = document.documentElement.getAttribute("data-theme") || "dark";
+          const next = cur === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          syncIcon();
+        }, true);
+      });
+    })();
+  </script>
+
 </body>
 </html>
