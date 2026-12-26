@@ -700,18 +700,26 @@
 
   
     @keyframes notePulse {
-      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
-      70% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+      0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.85), 0 0 10px rgba(251, 191, 36, 0.65);
+      }
+      50% {
+        transform: scale(1.12);
+        box-shadow: 0 0 0 10px rgba(245, 158, 11, 0), 0 0 16px rgba(251, 191, 36, 0.9);
+      }
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0), 0 0 10px rgba(251, 191, 36, 0.65);
+      }
     }
     .note-icon-btn {
-      animation: notePulse 2.4s infinite;
+      animation: notePulse 1.6s ease-in-out infinite !important;
+      will-change: transform, box-shadow;
     }
     .note-icon-btn:active {
-      animation: none;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .note-icon-btn { animation: none; }
+      animation: none !important;
+      transform: scale(0.92);
     }
 
   </style>
@@ -796,7 +804,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.57</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.58</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
