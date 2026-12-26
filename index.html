@@ -728,6 +728,12 @@
       outline-offset: -2px;
     }
 
+  
+    .badge-off.rest-off {
+      outline: 2px dashed #f59e0b;
+      outline-offset: -1px;
+    }
+
   </style>
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -810,7 +816,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.59</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.60</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -1413,7 +1419,7 @@
                 </div>
                 <div class="badges" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
                   ${renderNoteChip(item.st.note)}
-                  <span class="badge badge-off vivid-badge-pill">${item.st.offLabel}</span>
+                  <span class="badge badge-off vivid-badge-pill${item.st.isRestOff ? " rest-off" : ""}">${item.st.badge}</span>
                 </div>
               </div>
             `).join('')}
