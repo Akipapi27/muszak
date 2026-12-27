@@ -734,6 +734,32 @@
       outline-offset: -1px;
     }
 
+  
+    .group-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      margin-left: 5px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      line-height: 1.35;
+      vertical-align: middle;
+      color: #fff;
+      background: #64748b;
+      letter-spacing: 0.01em;
+    }
+    .group-pill.g1 { background: #2563eb; } /* 1. m - kék */
+    .group-pill.g2 { background: #16a34a; } /* 2. m - zöld */
+    .group-pill.g3 { background: #d97706; } /* 3. m - borostyán */
+    .group-pill.g4 { background: #9333ea; } /* 4. m - lila */
+    .group-pill.g5 { background: #e11d48; } /* 5. m - rózsaszín/piros */
+    [data-theme="dark"] .group-pill.g1 { background: #3b82f6; color: #0f172a; }
+    [data-theme="dark"] .group-pill.g2 { background: #22c55e; color: #0f172a; }
+    [data-theme="dark"] .group-pill.g3 { background: #f59e0b; color: #0f172a; }
+    [data-theme="dark"] .group-pill.g4 { background: #a855f7; color: #0f172a; }
+    [data-theme="dark"] .group-pill.g5 { background: #fb7185; color: #0f172a; }
+
   </style>
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -816,7 +842,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.61</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.62</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -1325,6 +1351,16 @@
       return `<button type="button" class="note-icon-btn" title="Megjegyzés megtekintése" data-note-author="${esc(note.author)}" data-note-text="${esc(note.text)}" onclick="toggleNotePopover(event, this)">💬</button>`;
     }
 
+    function renderGroupPill(group) {
+      if (!group) return "";
+      const m = String(group).match(/(\d+)\.?\s*m/i);
+      if (m) {
+        const num = m[1];
+        return `<span class="group-pill g${num}">${num}. m</span>`;
+      }
+      return `<span class="group-pill">${group}</span>`;
+    }
+
     function renderDaily() {
       renderYearBars();
       const holiday = getHungarianHoliday(selectedDate);
@@ -1387,7 +1423,7 @@
                 <div class="person-row" onclick="openPersonCalendar('${item.name.replace(/'/g, "\\'")}')">
                   <div>
                     <div class="person-name">${item.name}</div>
-                    <div class="person-rank">${item.name === TECH_NAME ? 'Üzemtechnikus (Állandó reggeles)' : `${item.prof.rank} · ${item.prof.group}`}</div>
+                    <div class="person-rank">${item.name === TECH_NAME ? 'Üzemtechnikus (Állandó reggeles)' : `${item.prof.rank} ${renderGroupPill(item.prof.group)}`}</div>
                   </div>
                   <div class="badges" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
                     ${renderNoteChip(item.st.note)}
@@ -1415,7 +1451,7 @@
               <div class="person-row" onclick="openPersonCalendar('${item.name.replace(/'/g, "\\'")}')">
                 <div>
                   <div class="person-name">${item.name}</div>
-                  <div class="person-rank">${item.name === TECH_NAME ? 'Üzemtechnikus' : `${item.prof.rank} · ${item.prof.group}`}</div>
+                  <div class="person-rank">${item.name === TECH_NAME ? 'Üzemtechnikus' : `${item.prof.rank} ${renderGroupPill(item.prof.group)}`}</div>
                 </div>
                 <div class="badges" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
                   ${renderNoteChip(item.st.note)}
