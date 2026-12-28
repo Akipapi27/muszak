@@ -745,20 +745,16 @@
       font-weight: 700;
       line-height: 1.35;
       vertical-align: middle;
-      color: #fff;
-      background: #64748b;
+      color: var(--text);
+      background: rgba(15, 23, 42, 0.14);
+      border: 1px solid rgba(15, 23, 42, 0.25);
       letter-spacing: 0.01em;
     }
-    .group-pill.g1 { background: #2563eb; } /* 1. m - kék */
-    .group-pill.g2 { background: #16a34a; } /* 2. m - zöld */
-    .group-pill.g3 { background: #d97706; } /* 3. m - borostyán */
-    .group-pill.g4 { background: #9333ea; } /* 4. m - lila */
-    .group-pill.g5 { background: #e11d48; } /* 5. m - rózsaszín/piros */
-    [data-theme="dark"] .group-pill.g1 { background: #3b82f6; color: #0f172a; }
-    [data-theme="dark"] .group-pill.g2 { background: #22c55e; color: #0f172a; }
-    [data-theme="dark"] .group-pill.g3 { background: #f59e0b; color: #0f172a; }
-    [data-theme="dark"] .group-pill.g4 { background: #a855f7; color: #0f172a; }
-    [data-theme="dark"] .group-pill.g5 { background: #fb7185; color: #0f172a; }
+    [data-theme="dark"] .group-pill {
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
 
   </style>
   <link rel="icon" type="image/png" href="./icon-192.png">
@@ -842,7 +838,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.62</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.63</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
