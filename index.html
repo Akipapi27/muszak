@@ -2045,6 +2045,170 @@
       });
     });
 
+    function renderRugiPage() {
+      const container = document.getElementById("rugi-container");
+      if (!container) return;
+
+      const pinned = (typeof getPinnedPerson === "function" ? getPinnedPerson() : localStorage.getItem("pinnedPerson")) || "";
+      if (!pinned || !appData || !appData.schedules) {
+        container.innerHTML = `<div class="rugi-empty">
+          ⭐ <strong>Nincs becsillagozott kolléga</strong><br>
+          A havi nézetben csillagozd be magad, hogy az app megmutassa a rád vonatkozó rugi-lehetőségeket.
+        </div>`;
+        return;
+      }
+
+      if ((typeof TECH_NAME !== "undefined" && pinned === TECH_NAME) || ((appData.staff[pinned] || {}).rank || "").toLowerCase().includes("üzemtechnikus")) {
+        container.innerHTML = `<div class="rugi-empty">
+          🛠️ <strong>${pinned}</strong> (Üzemtechnikus)<br>
+          Az üzemtechnikus ki van zárva a rugi-számításokból.
+        </div>`;
+        return;
+      }
+
+      const targetStaff = appData.staff[pinned] || { rank: "Egyéb", group: "" };
+      const isLeader = (targetStaff.rank || "").toLowerCase().includes("műszakvezető");
+      const slots = { DE: 0, DU: 1, EJ: 2 };
+      const dayNames = ["V", "H", "K", "Sze", "Cs", "P", "Szo"];
+      const monthNames = ["január","február","március","április","május","június","július","augusztus","szeptember","október","november","december"];
+
+      function dayIdxFromISO(iso) {
+        return Math.floor(new Date(iso + "T12:00:00").getTime() / 86400000);
+      }
+      function isWkndOrHol(iso) {
+        const d = new Date(iso + "T12:00:00");
+        const dow = d.getDay();
+        const hol = (typeof getHungarianHoliday === "function") ? getHungarianHoliday(d) : null;
+        return { wknd: dow === 0 || dow === 6 || !!hol, hol, dow };
+      }
+      function minReq(sh, wknd) {
+        if (wknd) return sh === "DE" ? 4 : 3;
+        return sh === "DE" ? 5 : (sh === "DU" ? 4 : 3);
+      }
+
+      const now = new Date();
+      const todayISO = (typeof toISO === "function") ? toISO(now) : now.toISOString().slice(0, 10);
+      const allDates = Object.keys(appData.schedules).sort();
+
+      // Saját tényleges műszakok idővonala (rövid váltás + 8 óra szabály)
+      const myShifts = [];
+      for (const iso of allDates) {
+        const rec = appData.schedules[iso][pinned];
+        if (!rec) continue;
+        const eff = rec.act || (rec.theo && !rec.offType ? rec.theo : "");
+        if (eff && slots[eff] !== undefined) {
+          myShifts.push({ iso, shift: eff, abs: dayIdxFromISO(iso) * 3 + slots[eff] });
+        }
+      }
+
+      function canFit(abs) {
+        let prevIdx = -1, nextIdx = -1;
+        for (let i = 0; i < myShifts.length; i++) {
+          if (myShifts[i].abs < abs) prevIdx = i;
+          else if (myShifts[i].abs > abs) { nextIdx = i; break; }
+        }
+        const prev = prevIdx >= 0 ? myShifts[prevIdx] : null;
+        const next = nextIdx >= 0 ? myShifts[nextIdx] : null;
+        const prevPrev = prevIdx >= 1 ? myShifts[prevIdx - 1] : null;
+        const nextNext = (nextIdx >= 0 && nextIdx + 1 < myShifts.length) ? myShifts[nextIdx + 1] : null;
+
+        if (prev && abs - prev.abs < 2) return { ok: false };
+        if (next && next.abs - abs < 2) return { ok: false };
+
+        const shortBefore = !!(prev && abs - prev.abs === 2);
+        const shortAfter = !!(next && next.abs - abs === 2);
+        const prevWasShort = !!(prev && prevPrev && prev.abs - prevPrev.abs === 2);
+        const nextIsShort = !!(next && nextNext && nextNext.abs - next.abs === 2);
+
+        if (shortBefore && shortAfter) return { ok: false };
+        if (shortBefore && prevWasShort) return { ok: false };
+        if (shortAfter && nextIsShort) return { ok: false };
+
+        return { ok: true, isShort: shortBefore || shortAfter };
+      }
+
+      const byMonth = {};
+      let total = 0;
+
+      for (const iso of allDates) {
+        if (iso < todayISO) continue;
+        const dayRecs = appData.schedules[iso];
+        const myRec = dayRecs[pinned] || { theo: "", act: "", offType: "" };
+        if (myRec.act || myRec.theo || myRec.offType) continue;
+
+        const { wknd, hol, dow } = isWkndOrHol(iso);
+        const dIdx = dayIdxFromISO(iso);
+
+        for (const sh of ["DE", "DU", "EJ"]) {
+          let count = 0;
+          let leaderCount = 0;
+          const missing = [];
+
+          for (const [name, rec] of Object.entries(dayRecs)) {
+            if (typeof TECH_NAME !== "undefined" && name === TECH_NAME) continue;
+            const st = appData.staff[name] || {};
+            if ((st.rank || "").toLowerCase().includes("üzemtechnikus")) continue;
+            const eff = rec.act || (rec.theo && !rec.offType ? rec.theo : "");
+            if (eff === sh) {
+              count++;
+              if ((st.rank || "").toLowerCase().includes("műszakvezető")) leaderCount++;
+            } else if (rec.theo === sh && !rec.act) {
+              missing.push(`${name} (${rec.offType || "Szabadság"})`);
+            }
+          }
+
+          const req = minReq(sh, wknd);
+          const hasVacancy = isLeader ? (leaderCount === 0) : (count < req);
+          if (!hasVacancy) continue;
+
+          const fit = canFit(dIdx * 3 + slots[sh]);
+          if (!fit.ok) continue;
+
+          const ym = iso.slice(0, 7);
+          if (!byMonth[ym]) byMonth[ym] = [];
+          byMonth[ym].push({ iso, dow, wknd, hol, sh, count, req, isShort: fit.isShort, missing });
+          total++;
+        }
+      }
+
+      let html = `<div class="rugi-summary">
+        <div class="rugi-summary-title">💪 ${total} rugi-lehetőség</div>
+        <div class="rugi-summary-sub">${pinned} (${targetStaff.rank || "Egyéb"}${targetStaff.group ? " · " + targetStaff.group : ""}) · ${todayISO}-tól az adatok végéig</div>
+      </div>`;
+
+      if (total === 0) {
+        html += `<div class="rugi-empty">
+          Jelenleg nincs elérhető rugi-lehetőség a megadott szabályok alapján.${isLeader ? "<br><small>(Műszakvezetőként minden műszakban van jelenleg műszakvezető.)</small>" : ""}
+        </div>`;
+        container.innerHTML = html;
+        return;
+      }
+
+      for (const ym of Object.keys(byMonth).sort()) {
+        const [y, m] = ym.split("-");
+        html += `<div class="rugi-month-title">${y}. ${monthNames[parseInt(m, 10) - 1]} (${byMonth[ym].length} db)</div>`;
+        for (const r of byMonth[ym]) {
+          const shMeta = (typeof SHIFT_META !== "undefined" && SHIFT_META[r.sh]) ? SHIFT_META[r.sh] : { cls: "", code: r.sh };
+          const wkTag = r.hol ? `<span class="rugi-wknd">${r.hol.icon || "🎉"} ${r.hol.name}</span>` : (r.wknd ? `<span class="rugi-wknd">Hétvége</span>` : "");
+          const shortTag = r.isShort ? `<span class="rugi-short-badge">rövid váltás</span>` : "";
+          const countLabel = isLeader ? "Műszakvezető hiányzik" : `${r.count}/${r.req} fő`;
+          const missHtml = r.missing.length ? `<div class="rugi-missing">Hiányzik: ${r.missing.join(", ")}</div>` : "";
+          html += `<div class="rugi-item">
+            <div class="rugi-row">
+              <div class="rugi-date">${r.iso.slice(5).replace("-", ".")} (${dayNames[r.dow]})${wkTag}</div>
+              <div class="rugi-badges">
+                ${shortTag}
+                <span class="rugi-count">${countLabel}</span>
+                <span class="badge ${shMeta.cls}">${r.sh}</span>
+              </div>
+            </div>
+            ${missHtml}
+          </div>`;
+        }
+      }
+      container.innerHTML = html;
+    }
+
     function renderAll() {
       renderDaily();
       renderWeekly();
