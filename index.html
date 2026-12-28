@@ -756,6 +756,22 @@
       border: 1px solid rgba(255, 255, 255, 0.35);
     }
 
+  
+    .rugi-summary { padding: 12px 14px; border-radius: 14px; background: var(--card-bg, rgba(148,163,184,0.12)); border: 1px solid var(--border, rgba(148,163,184,0.22)); margin-bottom: 14px; }
+    .rugi-summary-title { font-weight: 800; font-size: 1rem; margin-bottom: 3px; }
+    .rugi-summary-sub { font-size: 0.82rem; color: var(--text-muted, #64748b); }
+    .rugi-month-title { font-size: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted, #64748b); margin: 14px 2px 8px; }
+    .rugi-item { padding: 10px 12px; border-radius: 12px; background: var(--card-bg, #fff); border: 1px solid var(--border, rgba(148,163,184,0.22)); margin-bottom: 8px; display: flex; flex-direction: column; gap: 4px; }
+    .rugi-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .rugi-date { font-weight: 700; font-size: 0.92rem; }
+    .rugi-wknd { font-size: 0.72rem; color: #d97706; font-weight: 700; margin-left: 5px; }
+    .rugi-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .rugi-short-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    [data-theme="dark"] .rugi-short-badge { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border-color: rgba(245, 158, 11, 0.5); }
+    .rugi-count { font-size: 0.78rem; font-weight: 700; color: var(--text-muted, #64748b); }
+    .rugi-missing { font-size: 0.76rem; color: var(--text-muted, #64748b); line-height: 1.35; }
+    .rugi-empty { padding: 22px 16px; text-align: center; border-radius: 14px; background: var(--card-bg, rgba(148,163,184,0.1)); border: 1px dashed var(--border, rgba(148,163,184,0.35)); color: var(--text-muted, #64748b); font-size: 0.9rem; line-height: 1.5; }
+
   </style>
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -908,6 +924,9 @@
       <div class="month-pills" id="statsMonthPills"></div>
       <div id="statsContent"></div>
     </section>
+    <section id="viewRugi" style="display:none;">
+      <div id="rugi-container"></div>
+    </section>
   </main>
 
   <nav class="bottom-nav">
@@ -915,6 +934,7 @@
     <button class="tab-btn" data-tab="weekly">🗓️ Heti</button>
     <button class="tab-btn" data-tab="calendar">📅 Havi</button>
     <button class="tab-btn" data-tab="stats">📊 Egyenleg</button>
+    <button class="tab-btn" data-tab="rugi">💪 Rugi</button>
   </nav>
 
   <div id="tooltipToast" class="tooltip-toast"></div>
@@ -1583,6 +1603,7 @@
       document.getElementById("viewCalendar").style.display = "none";
       document.getElementById("viewWeekly").style.display = "none";
       document.getElementById("viewStats").style.display = "none";
+      const _vr = document.getElementById("viewRugi"); if (_vr) _vr.style.display = "none";
       document.getElementById("viewDaily").style.display = "block";
       renderDaily();
     };
@@ -1601,6 +1622,7 @@
       document.getElementById("viewDaily").style.display = "none";
       document.getElementById("viewWeekly").style.display = "none";
       document.getElementById("viewStats").style.display = "none";
+      const _vr = document.getElementById("viewRugi"); if (_vr) _vr.style.display = "none";
       document.getElementById("viewCalendar").style.display = "block";
       document.getElementById('calPersonSelect').value = name;
       document.getElementById('statsPersonSelect').value = name;
@@ -1703,7 +1725,7 @@
     document.getElementById('pinPersonBtn').addEventListener('click', () => {
       const val = document.getElementById('calPersonSelect').value;
       if (val) {
-        localStorage.setItem('pinnedPerson', val);
+        localStorage.setItem('pinnedPerson', val); if (typeof renderRugiPage === 'function') renderRugiPage();
         renderCalendar();
         renderStatsPage();
         showToast(`${val} rögzítve saját névként`);
@@ -1718,7 +1740,7 @@
     document.getElementById("statsPinBtn").addEventListener("click", () => {
       const val = document.getElementById("statsPersonSelect").value;
       if (val) {
-        localStorage.setItem("pinnedPerson", val);
+        localStorage.setItem("pinnedPerson", val); if (typeof renderRugiPage === "function") renderRugiPage();
         renderStatsPage();
         renderCalendar();
         showToast(`${val} rögzítve saját névként`);
@@ -2002,11 +2024,33 @@
       }, 3000);
     }
 
+    
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        const vr = document.getElementById("viewRugi");
+        if (!vr) return;
+        if (tab === "rugi") {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          ["viewDaily","viewWeekly","viewCalendar","viewStats"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = "none";
+          });
+          vr.style.display = "block";
+          if (typeof renderRugiPage === "function") renderRugiPage();
+        } else {
+          vr.style.display = "none";
+        }
+      });
+    });
+
     function renderAll() {
       renderDaily();
       renderWeekly();
       renderCalendar();
       renderStatsPage();
+      if (typeof renderRugiPage === "function") renderRugiPage();
       showWelcomePopup();
     }
 
