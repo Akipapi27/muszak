@@ -788,6 +788,8 @@
     .rugi-missing { font-size: 0.76rem; color: var(--text-muted, #64748b); line-height: 1.35; }
     .rugi-empty { padding: 22px 16px; text-align: center; border-radius: 14px; background: var(--card-bg, rgba(148,163,184,0.1)); border: 1px dashed var(--border, rgba(148,163,184,0.35)); color: var(--text-muted, #64748b); font-size: 0.9rem; line-height: 1.5; }
 
+      .rugi-item { cursor: pointer; transition: transform 0.1s ease, background 0.15s ease; }
+    .rugi-item:active { transform: scale(0.985); }
   </style>
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -870,7 +872,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.74</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.75</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -2220,7 +2222,7 @@
           const shortTag = r.isShort ? `<span class="rugi-short-badge">rövid váltás</span>` : "";
           const countLabel = isLeader ? "0/1 MV" : `${r.count}/${r.req}`;
           const missHtml = r.missing.length ? `<div class="rugi-missing">Hiányzik: ${r.missing.join(", ")}</div>` : "";
-          html += `<div class="rugi-item">
+          html += `<div class="rugi-item" onclick="jumpToDaily('${r.iso}')">
             <div class="rugi-row">
               <div class="rugi-date rugi-pill">${r.iso.slice(5).replace("-", ".")} (${dayNames[r.dow]})${wkTag}</div>
               <div class="rugi-center rugi-pill">
