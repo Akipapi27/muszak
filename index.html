@@ -762,7 +762,9 @@
     .rugi-summary-sub { font-size: 0.82rem; color: var(--text-muted, #64748b); }
     .rugi-month-title { font-size: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted, #64748b); margin: 14px 2px 8px; }
     .rugi-item { padding: 10px 12px; border-radius: 12px; background: var(--card-bg, rgba(148,163,184,0.12)); border: 1px solid var(--border, rgba(148,163,184,0.22)); margin-bottom: 8px; display: flex; flex-direction: column; gap: 4px; }
-    .rugi-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .rugi-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+    .rugi-center { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+    .rugi-rest { text-align: right; font-size: 0.78rem; font-weight: 700; color: var(--text-muted, #94a3b8); white-space: nowrap; }
     .rugi-date { font-weight: 700; font-size: 0.92rem; }
     .rugi-wknd { font-size: 0.72rem; color: #d97706; font-weight: 700; margin-left: 5px; }
     .rugi-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -854,7 +856,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.71</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.72</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -2166,7 +2168,19 @@
 
           const ym = iso.slice(0, 7);
           if (!byMonth[ym]) byMonth[ym] = [];
-          byMonth[ym].push({ iso, dow, wknd, hol, sh, count, req, isShort: fit.isShort, missing });
+          let restDayNum = 1;
+          for (let step = 1; step <= 14; step++) {
+            const pd = new Date(iso + "T12:00:00");
+            pd.setDate(pd.getDate() - step);
+            const pIso = (typeof toISO === "function") ? toISO(pd) : pd.toISOString().slice(0, 10);
+            const pRec = appData.schedules[pIso] && appData.schedules[pIso][pinned];
+            if (!pRec || pRec.act || pRec.theo || pRec.offType) {
+              if (pRec && (pRec.act || pRec.theo || pRec.offType)) break;
+              break;
+            }
+            restDayNum++;
+          }
+          byMonth[ym].push({ iso, dow, wknd, hol, sh, count, req, isShort: fit.isShort, missing, restDayNum });
           total++;
         }
       }
@@ -2191,16 +2205,17 @@
           const shMeta = (typeof SHIFT_META !== "undefined" && SHIFT_META[r.sh]) ? SHIFT_META[r.sh] : { cls: "", code: r.sh };
           const wkTag = r.hol ? `<span class="rugi-wknd">${r.hol.icon || "🎉"} ${r.hol.name}</span>` : (r.wknd ? `<span class="rugi-wknd">Hétvége</span>` : "");
           const shortTag = r.isShort ? `<span class="rugi-short-badge">rövid váltás</span>` : "";
-          const countLabel = isLeader ? "Műszakvezető hiányzik" : `${r.count}/${r.req} fő`;
+          const countLabel = isLeader ? "0/1 MV" : `${r.count}/${r.req}`;
           const missHtml = r.missing.length ? `<div class="rugi-missing">Hiányzik: ${r.missing.join(", ")}</div>` : "";
           html += `<div class="rugi-item">
             <div class="rugi-row">
               <div class="rugi-date">${r.iso.slice(5).replace("-", ".")} (${dayNames[r.dow]})${wkTag}</div>
-              <div class="rugi-badges">
-                ${shortTag}
+              <div class="rugi-center">
                 <span class="rugi-count">${countLabel}</span>
                 <span class="badge ${shMeta.cls}">${r.sh}</span>
+                ${shortTag}
               </div>
+              <div class="rugi-rest">${r.restDayNum}. pihenő</div>
             </div>
             ${missHtml}
           </div>`;
