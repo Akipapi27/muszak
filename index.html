@@ -856,7 +856,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.72</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.73</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -2173,11 +2173,10 @@
             const pd = new Date(iso + "T12:00:00");
             pd.setDate(pd.getDate() - step);
             const pIso = (typeof toISO === "function") ? toISO(pd) : pd.toISOString().slice(0, 10);
-            const pRec = appData.schedules[pIso] && appData.schedules[pIso][pinned];
-            if (!pRec || pRec.act || pRec.theo || pRec.offType) {
-              if (pRec && (pRec.act || pRec.theo || pRec.offType)) break;
-              break;
-            }
+            const pDay = appData.schedules[pIso];
+            if (!pDay) break;
+            const pRec = pDay[pinned];
+            if (pRec && (pRec.act || pRec.theo || pRec.offType)) break;
             restDayNum++;
           }
           byMonth[ym].push({ iso, dow, wknd, hol, sh, count, req, isShort: fit.isShort, missing, restDayNum });
