@@ -872,7 +872,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.75</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.76</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -1614,6 +1614,7 @@
     }
 
     window.jumpToDailyDate = function(iso) {
+      const _vrJ = document.getElementById("viewRugi"); if (_vrJ) _vrJ.style.display = "none";
       const [y, m, d] = iso.split("-").map(Number);
       selectedDate = new Date(y, m - 1, d);
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -2222,7 +2223,7 @@
           const shortTag = r.isShort ? `<span class="rugi-short-badge">rövid váltás</span>` : "";
           const countLabel = isLeader ? "0/1 MV" : `${r.count}/${r.req}`;
           const missHtml = r.missing.length ? `<div class="rugi-missing">Hiányzik: ${r.missing.join(", ")}</div>` : "";
-          html += `<div class="rugi-item" onclick="jumpToDaily('${r.iso}')">
+          html += `<div class="rugi-item" onclick="jumpToDailyDate('${r.iso}')">
             <div class="rugi-row">
               <div class="rugi-date rugi-pill">${r.iso.slice(5).replace("-", ".")} (${dayNames[r.dow]})${wkTag}</div>
               <div class="rugi-center rugi-pill">
