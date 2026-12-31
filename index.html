@@ -872,7 +872,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.76</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.77</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -2094,8 +2094,12 @@
       function dayIdxFromISO(iso) {
         return Math.floor(new Date(iso + "T12:00:00").getTime() / 86400000);
       }
+      function dateFromISO(iso) {
+        const [y, m, d] = iso.split("-").map(Number);
+        return new Date(y, m - 1, d);
+      }
       function isWkndOrHol(iso) {
-        const d = new Date(iso + "T12:00:00");
+        const d = dateFromISO(iso);
         const dow = d.getDay();
         const hol = (typeof getHungarianHoliday === "function") ? getHungarianHoliday(d) : null;
         return { wknd: dow === 0 || dow === 6 || !!hol, hol, dow };
@@ -2104,17 +2108,23 @@
         if (wknd) return sh === "DE" ? 4 : 3;
         return sh === "DE" ? 5 : (sh === "DU" ? 4 : 3);
       }
+      function getEffShift(name, iso) {
+        if (typeof evaluateDayStatus === "function") {
+          const st = evaluateDayStatus(name, dateFromISO(iso));
+          return st && st.shift ? st.shift : "";
+        }
+        const rec = (appData.schedules[iso] && appData.schedules[iso][name]) || {};
+        return rec.act || (rec.theo && !rec.offType ? rec.theo : "");
+      }
 
       const now = new Date();
       const todayISO = (typeof toISO === "function") ? toISO(now) : now.toISOString().slice(0, 10);
       const allDates = Object.keys(appData.schedules).sort();
 
-      // Saját tényleges műszakok idővonala (rövid váltás + 8 óra szabály)
+      // Saját tényleges műszakok idővonala evaluateDayStatus()-szal
       const myShifts = [];
       for (const iso of allDates) {
-        const rec = appData.schedules[iso][pinned];
-        if (!rec) continue;
-        const eff = rec.act || (rec.theo && !rec.offType ? rec.theo : "");
+        const eff = getEffShift(pinned, iso);
         if (eff && slots[eff] !== undefined) {
           myShifts.push({ iso, shift: eff, abs: dayIdxFromISO(iso) * 3 + slots[eff] });
         }
@@ -2148,12 +2158,20 @@
 
       const byMonth = {};
       let total = 0;
+      const activeNames = Object.keys(appData.staff).filter(n => {
+        const st = appData.staff[n] || {};
+        if (st.group === "Inaktív") return false;
+        if (typeof TECH_NAME !== "undefined" && n === TECH_NAME) return false;
+        if ((st.rank || "").toLowerCase().includes("üzemtechnikus")) return false;
+        return true;
+      });
 
       for (const iso of allDates) {
         if (iso < todayISO) continue;
-        const dayRecs = appData.schedules[iso];
-        const myRec = dayRecs[pinned] || { theo: "", act: "", offType: "" };
-        if (myRec.act || myRec.theo || myRec.offType) continue;
+        const myEff = getEffShift(pinned, iso);
+        const myRaw = (appData.schedules[iso] && appData.schedules[iso][pinned]) || {};
+        // Ha dolgozik vagy szabadságon/táppénzen van, nem rugizhat
+        if ((myEff && slots[myEff] !== undefined) || myRaw.offType) continue;
 
         const { wknd, hol, dow } = isWkndOrHol(iso);
         const dIdx = dayIdxFromISO(iso);
@@ -2163,16 +2181,15 @@
           let leaderCount = 0;
           const missing = [];
 
-          for (const [name, rec] of Object.entries(dayRecs)) {
-            if (typeof TECH_NAME !== "undefined" && name === TECH_NAME) continue;
+          for (const name of activeNames) {
             const st = appData.staff[name] || {};
-            if ((st.rank || "").toLowerCase().includes("üzemtechnikus")) continue;
-            const eff = rec.act || (rec.theo && !rec.offType ? rec.theo : "");
+            const eff = getEffShift(name, iso);
+            const raw = (appData.schedules[iso] && appData.schedules[iso][name]) || {};
             if (eff === sh) {
               count++;
               if ((st.rank || "").toLowerCase().includes("műszakvezető")) leaderCount++;
-            } else if (rec.theo === sh && !rec.act) {
-              missing.push(`${name} (${rec.offType || "Szabadság"})`);
+            } else if (raw.theo === sh && !raw.act) {
+              missing.push(`${name} (${raw.offType || "Szabadság"})`);
             }
           }
 
@@ -2187,13 +2204,13 @@
           if (!byMonth[ym]) byMonth[ym] = [];
           let restDayNum = 1;
           for (let step = 1; step <= 14; step++) {
-            const pd = new Date(iso + "T12:00:00");
+            const pd = dateFromISO(iso);
             pd.setDate(pd.getDate() - step);
             const pIso = (typeof toISO === "function") ? toISO(pd) : pd.toISOString().slice(0, 10);
-            const pDay = appData.schedules[pIso];
-            if (!pDay) break;
-            const pRec = pDay[pinned];
-            if (pRec && (pRec.act || pRec.theo || pRec.offType)) break;
+            if (!appData.schedules[pIso]) break;
+            const pEff = getEffShift(pinned, pIso);
+            const pRaw = appData.schedules[pIso][pinned] || {};
+            if ((pEff && slots[pEff] !== undefined) || pRaw.offType) break;
             restDayNum++;
           }
           byMonth[ym].push({ iso, dow, wknd, hol, sh, count, req, isShort: fit.isShort, missing, restDayNum });
