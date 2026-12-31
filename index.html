@@ -872,7 +872,7 @@
   </div>
 
   <header>
-    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.77</span></div>
+    <div class="app-title">Műszakbeosztás <span style="font-size:0.7rem; color:var(--accent);">v2.78</span></div>
     <button type="button" class="board-btn" onclick="openMessageBoard()">💬 Üzenőfal <span id="boardBadge" class="board-badge"></span></button>
     <div class="header-right">
       <span id="syncStamp" class="sync-stamp" title="Frissítés ideje">Betöltés...</span>
@@ -1184,6 +1184,9 @@
     };
 
     window.jumpStatsYear = function(y) {
+      if (statsSelectedYear !== y) {
+        statsSelectedMonth = 0;
+      }
       statsSelectedYear = y;
       renderStatsPage();
     };
